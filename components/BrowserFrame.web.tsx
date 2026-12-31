@@ -4,10 +4,11 @@ import type { BrowserFrameProps } from "./BrowserFrame.types";
 
 export function BrowserFrame({ url, reloadKey, onLoadStart, onLoadEnd, onOpenExternal, style }: BrowserFrameProps) {
   const frameKey = `${url}-${reloadKey}`;
-  const [showNote, setShowNote] = useState(false);
+  // The note is tied to one frame, so a new URL or reload hides it without an effect.
+  const [noteFrameKey, setNoteFrameKey] = useState<string | null>(null);
+  const showNote = noteFrameKey === frameKey;
   useEffect(() => {
     if (!frameKey) return;
-    setShowNote(false);
     onLoadStart();
   }, [frameKey, onLoadStart]);
 
@@ -25,7 +26,7 @@ export function BrowserFrame({ url, reloadKey, onLoadStart, onLoadEnd, onOpenExt
         {showNote ? (
           <Text selectable style={styles.noteText}>Blank frame? The site may block embedding (X-Frame-Options or CSP frame-ancestors).</Text>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => setShowNote(true)} style={styles.noteLink}><Text style={styles.noteText}>Page blank?</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setNoteFrameKey(frameKey)} style={styles.noteLink}><Text style={styles.noteText}>Page blank?</Text></Pressable>
         )}
         {onOpenExternal ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Open externally" onPress={onOpenExternal} style={styles.externalButton}><Text style={styles.externalText}>Open Externally</Text></Pressable>

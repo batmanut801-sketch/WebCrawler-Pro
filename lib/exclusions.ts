@@ -16,8 +16,8 @@ const normalizeUrl = (value: string): string | undefined => {
     parsed.hash = "";
     if (parsed.pathname === "/" && !parsed.search) parsed.pathname = "";
     return parsed.toString();
-  } catch (error) {
-    console.error("Could not normalize exclusion URL", error);
+  } catch {
+    // Plain domains and wildcards are not URLs; the caller handles them next.
     return undefined;
   }
 };
@@ -51,19 +51,24 @@ export const isUrlExcluded = (rawUrl: string, rules: ManualExclusion[]): boolean
   const candidate = normalizeCandidateUrl(rawUrl);
   if (!candidate) return false;
   const candidateLower = candidate.toLowerCase();
-  let hostname = "";
-  try {
-    hostname = new URL(candidate).hostname.toLowerCase();
-  } catch (error) {
-    console.error("Could not parse candidate URL for exclusion", error);
-    return false;
-  }
+  let parsedHostname: string | null = null;
+  const hostname = (): string => {
+    if (parsedHostname === null) {
+      try {
+        parsedHostname = new URL(candidate).hostname.toLowerCase();
+      } catch {
+        parsedHostname = "";
+      }
+    }
+    return parsedHostname;
+  };
 
   return rules.some((rule) => {
     if (!rule.value.trim()) return false;
     if (rule.kind === "wildcard") return wildcardMatches(candidateLower, rule.value);
     if (rule.kind === "url") return candidate === rule.value;
-    return hostname === rule.value || hostname.endsWith(`.${rule.value}`);
+    const host = hostname();
+    return Boolean(host) && (host === rule.value || host.endsWith(`.${rule.value}`));
   });
 };
 

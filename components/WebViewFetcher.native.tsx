@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { requireNativeModule } from "expo";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
-import { registerWebViewFetcher, type WebViewFetchRequest, type WebViewFetchResult } from "@/lib/webviewFetch";
+import { registerNativeCookieReader } from "@/lib/nativeCookies";
+import { DEFAULT_BROWSER_USER_AGENT, registerWebViewFetcher, type WebViewFetchRequest, type WebViewFetchResult } from "@/lib/webviewFetch";
+
+interface CookieJarNativeModule {
+  getCookieHeader(url: string): Promise<string>;
+}
 
 interface PendingJob {
   id: number;
@@ -15,12 +21,11 @@ const POLL_SCRIPT = `
 (function () {
   if (window.__fsPoll) return;
   window.__fsPoll = setInterval(function () {
-    try { window.ReactNativeWebView.postMessage(JSON.stringify({ html: document.documentElement ? document.documentElement.outerHTML : "" })); } catch (e) {}
-  }, 1000);
+    try { window.ReactNativeWebView.postMessage(JSON.stringify({ html: document.documentElement ? document.documentElement.outerHTML : "", cookies: document.cookie || "" })); } catch (e) {}
+  }, 800);
 })();
 true;
 `;
-const DEFAULT_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1";
 
 /** Hidden WebView that loads one URL at a time and returns its rendered HTML. */
 export function WebViewFetcher() {
@@ -28,12 +33,14 @@ export function WebViewFetcher() {
   const queueRef = useRef<PendingJob[]>([]);
   const currentRef = useRef<PendingJob | null>(null);
   const lastHtmlRef = useRef("");
+  const lastCookiesRef = useRef("");
   const idRef = useRef(0);
 
   const startNext = useCallback(() => {
     const next = queueRef.current.shift() ?? null;
     currentRef.current = next;
     lastHtmlRef.current = "";
+    lastCookiesRef.current = "";
     setJob(next);
   }, []);
 
@@ -59,12 +66,24 @@ export function WebViewFetcher() {
     return () => registerWebViewFetcher(null);
   }, [startNext]);
 
+  useEffect(() => {
+    let reader: ((url: string) => Promise<string>) | null = null;
+    try {
+      const cookieJar = requireNativeModule<CookieJarNativeModule>("CookieJar");
+      reader = (url) => cookieJar.getCookieHeader(url);
+    } catch (error) {
+      console.warn("Native cookie store is not available; HttpOnly cookies stay unsaved.", error);
+    }
+    registerNativeCookieReader(reader);
+    return () => registerNativeCookieReader(null);
+  }, []);
+
   const jobId = job?.id;
   useEffect(() => {
     if (jobId === undefined) return undefined;
     const timer = setTimeout(() => {
       const html = lastHtmlRef.current;
-      if (currentRef.current?.id === jobId) finish({ html, ready: false });
+      if (currentRef.current?.id === jobId) finish({ html, ready: false, cookies: lastCookiesRef.current || undefined });
     }, JOB_TIMEOUT_MS);
     const abortHandler = () => {
       if (currentRef.current?.id === jobId) finish(new Error("Request canceled."));
@@ -81,16 +100,19 @@ export function WebViewFetcher() {
     if (!active) return;
     try {
       const payload: unknown = JSON.parse(event.nativeEvent.data);
-      const html = typeof payload === "object" && payload !== null && typeof (payload as { html?: unknown }).html === "string" ? (payload as { html: string }).html : "";
+      const data = typeof payload === "object" && payload !== null ? (payload as { html?: unknown; cookies?: unknown }) : {};
+      const html = typeof data.html === "string" ? data.html : "";
+      const cookies = typeof data.cookies === "string" ? data.cookies : "";
+      if (cookies) lastCookiesRef.current = cookies;
       if (!html) return;
       lastHtmlRef.current = html;
-      if (active.request.isReady(html)) finish({ html, ready: true });
+      if (active.request.isReady(html)) finish({ html, ready: true, cookies: cookies || lastCookiesRef.current || undefined });
     } catch (error) {
       console.error("Could not read browser fetch message", error);
     }
   }, [finish]);
 
-  const handleError = useCallback(() => finish({ html: lastHtmlRef.current, ready: false }), [finish]);
+  const handleError = useCallback(() => finish({ html: lastHtmlRef.current, ready: false, cookies: lastCookiesRef.current || undefined }), [finish]);
 
   if (!job) return null;
   return (
@@ -99,7 +121,7 @@ export function WebViewFetcher() {
         key={job.id}
         source={{ uri: job.request.url }}
         originWhitelist={["*"]}
-        userAgent={job.request.userAgent || DEFAULT_AGENT}
+        userAgent={job.request.userAgent || DEFAULT_BROWSER_USER_AGENT}
         applicationNameForUserAgent=""
         javaScriptEnabled
         domStorageEnabled
@@ -108,7 +130,6 @@ export function WebViewFetcher() {
         injectedJavaScript={POLL_SCRIPT}
         onMessage={handleMessage}
         onError={handleError}
-        onHttpError={handleError}
       />
     </View>
   );
