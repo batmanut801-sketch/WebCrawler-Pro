@@ -1,0 +1,129 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional app version override, for example 1.2.0. Leave empty to use app.json."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webcrawler-ipa-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Pick next version and build number
+        id: ver
+        env:
+          VERSION_INPUT: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          APP_VERSION=$(python3 -c "import json; print(json.load(open('app.json'))['expo']['version'])")
+          VERSION="${VERSION_INPUT:-$APP_VERSION}"
+          # Build number always moves forward: run number + attempt - 1, then skip any tag that exists.
+          BUILD=$((GITHUB_RUN_NUMBER + GITHUB_RUN_ATTEMPT - 1))
+          while git ls-remote --exit-code --tags origin "refs/tags/ipa-$BUILD" >/dev/null 2>&1; do
+            BUILD=$((BUILD + 1))
+          done
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Next release: Webcrawler Pro $VERSION (build $BUILD), tag ipa-$BUILD"
+
+      - name: Generate native iOS project
+        env:
+          CI: "1"
+        run: bunx expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          set -euo pipefail
+          cd ios
+          pod install
+
+      - name: Build app (unsigned)
+        run: |
+          set -euo pipefail
+          WORKSPACE="ios/WebcrawlerPro.xcworkspace"
+          test -d "$WORKSPACE"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "WebcrawlerPro" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            NODE_BINARY="$(command -v node)" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        id: package
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          BUILD="${{ steps.ver.outputs.build }}"
+          APP="build/Build/Products/Release-iphoneos/WebcrawlerPro.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD}" "$APP/Info.plist"
+          rm -rf "$APP/_CodeSignature"
+          echo "Built bundle version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
+          rm -rf package
+          mkdir -p package/Payload
+          cp -R "$APP" package/Payload/
+          IPA="WebCrawlerPro-${VERSION}-${BUILD}.ipa"
+          (cd package && zip -qry "../$IPA" Payload)
+          ls -lh "$IPA"
+          echo "ipa=$IPA" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.ver.outputs.version }}"
+          BUILD="${{ steps.ver.outputs.build }}"
+          TAG="ipa-$BUILD"
+          IPA="${{ steps.package.outputs.ipa }}"
+          cat > release-notes.md <<EOF
+          Webcrawler Pro ${VERSION} (build ${BUILD}) - unsigned IPA.
+
+          How to install:
+          1. Tap the .ipa file below to download it. No GitHub sign-in is needed for a public release.
+          2. Open the file in LCSign or FlareStore and sign it with your own certificate.
+          3. Install the signed app on your iPhone.
+
+          Crawls websites for files on your iPhone. Works on iOS 16.4 and later. No jailbreak. No computer.
+          EOF
+          gh release create "$TAG" "$IPA" --title "Webcrawler Pro ${VERSION} (build ${BUILD})" --notes-file release-notes.md --latest
