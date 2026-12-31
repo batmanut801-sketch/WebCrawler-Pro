@@ -100,6 +100,7 @@ export default function CrawlerScreen() {
   const [filterBlockedBaseline, setFilterBlockedBaseline] = useState(filterStats.totalBlocked);
   const abortRef = useRef<AbortController | null>(null);
   const pausedRef = useRef(false);
+  const mirroredUrlsRef = useRef<Set<string>>(new Set());
 
   const filterRules = useMemo(() => buildFilterRules({ isShieldActive, blockAds, blockTrackers, blockPopups, customRules }), [blockAds, blockPopups, blockTrackers, customRules, isShieldActive]);
 
@@ -125,7 +126,7 @@ export default function CrawlerScreen() {
     const links = activeSession?.links ?? [];
     const normalized = query.trim().toLowerCase();
     if (!normalized) return links;
-    return links.filter((link) => link.url.toLowerCase().includes(normalized) || link.fileType.toLowerCase().includes(normalized));
+    return links.filter((link) => [link.url, link.fileType, link.title ?? "", link.anchorText ?? ""].some((value) => value.toLowerCase().includes(normalized)));
   }, [activeSession?.links, query]);
 
   const bookmarkedUrls = useMemo(() => new Set(bookmarks.map((bookmark) => bookmark.url)), [bookmarks]);
@@ -268,6 +269,7 @@ export default function CrawlerScreen() {
       setFilterBlockedBaseline(filterStats.totalBlocked);
       const sessionId = createdSessionId;
       pausedRef.current = false;
+      mirroredUrlsRef.current = new Set();
       abortRef.current = controller;
       const crawlResult = await crawlTarget({
         targetUrl: parsedUrl.toString(),
@@ -288,7 +290,11 @@ export default function CrawlerScreen() {
             const { exclusions } = useAppStore.getState();
             const allowed = links.filter((link) => !isUrlExcluded(link.url, exclusions));
             appendLinks(sessionId, allowed);
-            if (settings.crawlMode === "mirror") allowed.filter((link) => !link.isBlocked).forEach((link) => void handleMirrorDownload(link));
+            if (settings.crawlMode === "mirror") allowed.filter((link) => !link.isBlocked).forEach((link) => {
+              if (mirroredUrlsRef.current.has(link.url)) return;
+              mirroredUrlsRef.current.add(link.url);
+              void handleMirrorDownload(link);
+            });
           },
           onQueueProgress: (progress) => {
             const checks = filterChecksRef.current;
@@ -580,7 +586,7 @@ export default function CrawlerScreen() {
         <ChromeMenu onAddLink={() => { setMenuVisible(false); setManualLinkVisible(true); }} onClearData={() => { setMenuVisible(false); clearSessions(); clearDownloads(); showToast("Crawl and download data cleared"); }} onClose={() => setMenuVisible(false)} onDeveloperTools={() => { setMenuVisible(false); showToast(developerLink ? "Developer Tools is open below" : "Select a discovered link to open Developer Tools"); }} onSolve={() => { setMenuVisible(false); openSolver(); }} visible={menuVisible} />
         <WebViewFetcher />
         <BrowserSolverModal key={`${solverVisible}-${solverTargetUrl}`} customHeaders={settings.customHeaders} onApply={handleApplySession} onClose={() => setSolverVisible(false)} sessionCookies={settings.sessionCookies} targetUrl={solverTargetUrl} visible={solverVisible} />
-        <ClearanceCookiesModal initialDomain={clearanceDomain} onClose={() => setClearanceVisible(false)} visible={clearanceVisible} />
+        <ClearanceCookiesModal key={`${clearanceVisible}-${clearanceDomain}`} initialDomain={clearanceDomain} onClose={() => setClearanceVisible(false)} visible={clearanceVisible} />
         <AdBlockerModal onClose={() => setAdBlockerVisible(false)} visible={adBlockerVisible} />
         <BookmarksModal key={`${bookmarksVisible}-${bookmarkToEdit?.id ?? "manager"}`} initialEditBookmark={bookmarkToEdit} onClose={() => { setBookmarksVisible(false); setBookmarkToEdit(null); }} onCrawlTarget={handleCrawlBookmark} visible={bookmarksVisible} />
         <ToastBanner message={toast} />
@@ -595,11 +601,11 @@ function HeaderPill({ icon, label, color, onPress }: { icon: ComponentProps<type
 
 function StatusPill({ status, browserFallbackUsed, statusMessage }: { status: CrawlStatus; browserFallbackUsed?: boolean; statusMessage?: string }) {
   const color = statusMessage ? colors.warning : status === "Crawling" ? colors.accent : status === "Completed" ? colors.success : status === "Stopped" || status === "Paused" ? colors.warning : colors.muted;
-  return <View style={[styles.statusPill, { backgroundColor: `${color}1F` }]}><View style={[styles.statusDot, { backgroundColor: color }]} /><Text numberOfLines={1} style={[styles.statusPillText, { color }]}>{crawlStatusLabel(status, browserFallbackUsed, statusMessage)}</Text></View>;
+  return <View style={[styles.statusPill, { backgroundColor: `${color}22`, borderColor: `${color}55` }]}><View style={[styles.statusDot, { backgroundColor: color, boxShadow: `0 0 8px ${color}` }]} /><Text numberOfLines={1} style={[styles.statusPillText, { color }]}>{crawlStatusLabel(status, browserFallbackUsed, statusMessage)}</Text></View>;
 }
 
 function StatCard({ icon, label, value, detail, color }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; value: string; detail: string; color: string }) {
-  return <View style={[sharedStyles.card, styles.stat]}><View style={[styles.statIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={20} /></View><Text style={styles.statValue}>{value}</Text><Text numberOfLines={1} style={styles.statLabel}>{label}</Text><Text style={styles.statDetail}>{detail}</Text></View>;
+  return <View style={[styles.stat, { backgroundColor: `${color}12`, borderColor: `${color}30` }]}><View style={[styles.statIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={20} /></View><Text style={styles.statValue}>{value}</Text><Text numberOfLines={1} style={styles.statLabel}>{label}</Text><Text style={styles.statDetail}>{detail}</Text></View>;
 }
 
 function DepthControl({ value, onChange }: { value: number; onChange: (value: number) => void }) {
@@ -648,128 +654,163 @@ function QueueStatus({ session, status, onSolve, onClearance }: { session?: Craw
 }
 
 function QueueMetric({ icon, label, value }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; value: string }) {
-  return <View style={styles.queueMetric}><Ionicons color={colors.accentSecondary} name={icon} size={15} /><View><Text style={styles.queueMetricLabel}>{label}</Text><Text style={styles.queueMetricValue}>{value}</Text></View></View>;
+  return <View style={styles.queueMetric}><Ionicons color={colors.accent} name={icon} size={16} /><View><Text style={styles.queueMetricLabel}>{label}</Text><Text style={styles.queueMetricValue}>{value}</Text></View></View>;
 }
 
 function ChromeMenu({ visible, onClose, onAddLink, onClearData, onDeveloperTools, onSolve }: { visible: boolean; onClose: () => void; onAddLink: () => void; onClearData: () => void; onDeveloperTools: () => void; onSolve: () => void }) {
-  return <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}><View style={styles.menuRoot}><Pressable accessibilityLabel="Close menu" accessibilityRole="button" onPress={onClose} style={styles.menuBackdrop} /><View style={styles.menuPanel}><Text style={styles.menuTitle}>Menu</Text><MenuAction color={colors.orange} icon="shield-checkmark" label="Browser Solver" onPress={onSolve} /><MenuAction color={colors.cyan} icon="download" label="Download Manager" onPress={() => { onClose(); router.push("/download-manager"); }} /><MenuAction color={colors.indigo} icon="code-slash" label="Developer Tools" onPress={onDeveloperTools} /><MenuAction color={colors.violet} icon="add-circle" label="Add Manual Link" onPress={onAddLink} /><MenuAction color={colors.accent} icon="settings" label="Settings" onPress={() => { onClose(); router.push("/(tabs)/settings"); }} /><MenuAction color={colors.error} destructive icon="trash" label="Clear Data" onPress={onClearData} /></View></View></Modal>;
+  return (
+    <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
+      <View style={styles.menuRoot}>
+        <Pressable accessibilityLabel="Close menu" accessibilityRole="button" onPress={onClose} style={styles.menuBackdrop} />
+        <View style={styles.menuPanel}>
+          <View style={styles.menuHeader}>
+            <View style={styles.menuHeaderCopy}>
+              <View style={styles.menuIcon}><Ionicons color={colors.accent} name="apps" size={18} /></View>
+              <View style={styles.rowCopy}>
+                <Text style={styles.menuTitle}>Menu</Text>
+                <Text style={styles.menuSubtitle}>Tools and workspace</Text>
+              </View>
+            </View>
+            <Pressable accessibilityLabel="Close menu panel" accessibilityRole="button" hitSlop={8} onPress={onClose} style={styles.menuClose}><Ionicons color={colors.textSecondary} name="close" size={18} /></Pressable>
+          </View>
+          <Text style={styles.menuSectionLabel}>Tools</Text>
+          <MenuAction color={colors.orange} icon="shield-checkmark" label="Browser Solver" onPress={onSolve} />
+          <MenuAction color={colors.cyan} icon="download" label="Download Manager" onPress={() => { onClose(); router.push("/download-manager"); }} />
+          <MenuAction color={colors.indigo} icon="code-slash" label="Developer Tools" onPress={onDeveloperTools} />
+          <MenuAction color={colors.violet} icon="add-circle" label="Add Manual Link" onPress={onAddLink} />
+          <Text style={styles.menuSectionLabel}>Workspace</Text>
+          <MenuAction color={colors.accent} icon="settings" label="Settings" onPress={() => { onClose(); router.push("/(tabs)/settings"); }} />
+          <View style={styles.menuDivider} />
+          <MenuAction color={colors.error} destructive icon="trash" label="Clear Data" onPress={onClearData} />
+        </View>
+      </View>
+    </Modal>
+  );
 }
 
 function MenuAction({ icon, label, onPress, color, destructive = false }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; color: string; destructive?: boolean }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.menuAction}><View style={[styles.rowIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={17} /></View><Text style={[styles.menuActionText, destructive && styles.menuActionDestructive]}>{label}</Text><Ionicons color={colors.muted} name="chevron-forward" size={15} /></Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuAction, pressed && styles.menuActionPressed]}><View style={[styles.rowIcon, { backgroundColor: `${color}24` }]}><Ionicons color={color} name={icon} size={18} /></View><Text style={[styles.menuActionText, destructive && styles.menuActionDestructive]}>{label}</Text><Ionicons color={colors.muted} name="chevron-forward" size={15} /></Pressable>;
 }
 
 const styles = StyleSheet.create({
-  content: { ...sharedStyles.content, gap: 16, paddingBottom: 42 },
-  menuButton: { alignItems: "center", backgroundColor: colors.card, borderRadius: 22, height: 44, justifyContent: "center", width: 44 },
+  content: { ...sharedStyles.content, gap: 18, paddingBottom: 48 },
+  menuButton: { alignItems: "center", backgroundColor: `${colors.accent}1F`, borderColor: `${colors.accent}45`, borderRadius: 22, borderWidth: 1, height: 42, justifyContent: "center", width: 42 },
   pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  headerPill: { alignItems: "center", borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 40, paddingHorizontal: 13 },
+  headerPill: { alignItems: "center", borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 38, paddingHorizontal: 12 },
   headerPillText: { fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
-  card: { gap: 14, padding: 16 },
-  omnibox: { alignItems: "center", backgroundColor: colors.input, borderColor: `${colors.accent}55`, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 54, paddingLeft: 8, paddingRight: 6 },
-  globeGlow: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 18, boxShadow: "0 0 14px rgba(59,130,246,0.55)", height: 36, justifyContent: "center", width: 36 },
+  card: { gap: 16, padding: 18 },
+  omnibox: { alignItems: "center", backgroundColor: colors.input, borderColor: `${colors.accent}66`, borderRadius: 999, borderWidth: 1, boxShadow: "0 10px 26px rgba(77, 155, 255, 0.14)", flexDirection: "row", gap: 6, minHeight: 56, paddingLeft: 8, paddingRight: 6 },
+  globeGlow: { alignItems: "center", backgroundColor: `${colors.accent}24`, borderRadius: 18, boxShadow: "0 0 16px rgba(77, 155, 255, 0.55)", height: 38, justifyContent: "center", width: 38 },
   omniboxInput: { color: colors.text, flex: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 13, minHeight: 44, minWidth: 0 },
   omniIcon: { alignItems: "center", height: 40, justifyContent: "center", width: 34 },
-  pasteButton: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 999, flexDirection: "row", gap: 4, minHeight: 40, paddingHorizontal: 10 },
+  pasteButton: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 999, flexDirection: "row", gap: 4, minHeight: 38, paddingHorizontal: 12 },
   pasteText: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   horizontalScroll: { flexGrow: 0 },
   fieldLabel: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chipRow: { gap: 8 },
   depthHeading: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  depthBadge: { backgroundColor: `${colors.accent}26`, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  depthBadge: { backgroundColor: `${colors.accent}24`, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   depthValue: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  depthControl: { flexDirection: "row", gap: 4 },
-  depthStop: { alignItems: "center", backgroundColor: colors.input, borderRadius: 10, flex: 1, height: 44, justifyContent: "center" },
-  depthStopActive: { backgroundColor: `${colors.accent}40` },
-  depthStopCurrent: { backgroundColor: colors.accent },
+  depthControl: { backgroundColor: colors.input, borderRadius: 14, flexDirection: "row", gap: 3, padding: 4 },
+  depthStop: { alignItems: "center", backgroundColor: "transparent", borderRadius: 10, flex: 1, height: 40, justifyContent: "center" },
+  depthStopActive: { backgroundColor: `${colors.accent}33` },
+  depthStopCurrent: { backgroundColor: colors.accent, boxShadow: "0 4px 12px rgba(77, 155, 255, 0.45)" },
   depthStopText: { color: colors.muted, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   depthStopTextActive: { color: "#FFFFFF" },
   divider: { backgroundColor: colors.border, height: 1 },
   advancedToggle: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 44 },
   advancedText: { color: colors.textSecondary, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   advanced: { gap: 12 },
-  rowButton: { alignItems: "center", backgroundColor: colors.input, borderRadius: 14, flexDirection: "row", gap: 10, minHeight: 56, padding: 10 },
-  rowIcon: { alignItems: "center", borderRadius: 10, height: 36, justifyContent: "center", width: 36 },
+  rowButton: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.04)", borderColor: colors.border, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 12, minHeight: 58, padding: 12 },
+  rowIcon: { alignItems: "center", borderRadius: 12, height: 38, justifyContent: "center", width: 38 },
   rowCopy: { flex: 1, gap: 2, minWidth: 0 },
   rowTitle: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
   rowSub: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
   actionRow: { flexDirection: "row", gap: 10 },
-  bigButton: { alignItems: "center", borderRadius: 18, flex: 1, flexDirection: "row", gap: 10, justifyContent: "center", minHeight: 58 },
+  bigButton: { alignItems: "center", borderRadius: 20, flex: 1, flexDirection: "row", gap: 10, justifyContent: "center", minHeight: 58 },
   bigButtonText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 17 },
-  startButton: { backgroundColor: colors.accent, boxShadow: "0 8px 22px rgba(59,130,246,0.4)" },
+  startButton: { backgroundColor: colors.accent, boxShadow: "0 10px 26px rgba(77, 155, 255, 0.45)" },
   pauseButton: { backgroundColor: colors.indigo },
-  stopButton: { backgroundColor: colors.error, boxShadow: "0 8px 22px rgba(244,63,94,0.4)" },
-  forbiddenCard: { backgroundColor: `${colors.warning}1A`, borderRadius: 14, gap: 8, padding: 12 },
+  stopButton: { backgroundColor: colors.error, boxShadow: "0 10px 26px rgba(255, 92, 124, 0.42)" },
+  forbiddenCard: { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}40`, borderRadius: 16, borderWidth: 1, gap: 8, padding: 14 },
   forbiddenHeader: { alignItems: "center", flexDirection: "row", gap: 8 },
   forbiddenTitle: { color: colors.warning, flex: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
-  forbiddenButton: { alignItems: "center", backgroundColor: colors.accent, borderRadius: 12, flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 44, paddingHorizontal: 14 },
+  forbiddenButton: { alignItems: "center", backgroundColor: colors.accent, borderRadius: 14, boxShadow: "0 6px 16px rgba(77, 155, 255, 0.35)", flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 44, paddingHorizontal: 14 },
   statusLine: { alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "space-between" },
-  statusPill: { alignItems: "center", borderRadius: 999, flexDirection: "row", flexShrink: 1, gap: 7, paddingHorizontal: 12, paddingVertical: 8 },
+  statusPill: { alignItems: "center", borderRadius: 999, borderWidth: 1, flexDirection: "row", flexShrink: 1, gap: 7, paddingHorizontal: 13, paddingVertical: 8 },
   statusDot: { borderRadius: 99, height: 7, width: 7 },
   statusPillText: { flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   elapsed: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, fontVariant: ["tabular-nums"] },
-  errorBanner: { alignItems: "center", backgroundColor: `${colors.error}1F`, borderColor: `${colors.error}66`, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
+  errorBanner: { alignItems: "center", backgroundColor: `${colors.error}1C`, borderColor: `${colors.error}66`, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
   errorBody: { flex: 1, gap: 8 },
-  errorAction: { alignItems: "center", alignSelf: "flex-start", backgroundColor: colors.orange, borderRadius: 10, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 12 },
-  clearanceChip: { alignItems: "center", alignSelf: "flex-start", backgroundColor: `${colors.orange}1A`, borderColor: `${colors.orange}55`, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 7, minHeight: 44, paddingHorizontal: 14 },
-  clearanceChipActive: { backgroundColor: `${colors.success}1A`, borderColor: `${colors.success}66` },
+  errorAction: { alignItems: "center", alignSelf: "flex-start", backgroundColor: colors.orange, borderRadius: 12, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 12 },
+  clearanceChip: { alignItems: "center", alignSelf: "flex-start", backgroundColor: `${colors.orange}22`, borderColor: `${colors.orange}66`, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 7, minHeight: 44, paddingHorizontal: 14 },
+  clearanceChipActive: { backgroundColor: colors.success, borderColor: colors.success },
   clearanceChipText: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
-  clearanceBadge: { backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  clearanceBadge: { backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   clearanceBadgeText: { color: "#04130D", fontFamily: "SpaceGrotesk_700Bold", fontSize: 10 },
-  errorText: { color: "#FDA4AF", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13, lineHeight: 18 },
+  errorText: { color: "#FFB3C1", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13, lineHeight: 18 },
   dismiss: { alignItems: "center", height: 36, justifyContent: "center", width: 36 },
-  browserNotice: { alignItems: "flex-start", backgroundColor: `${colors.cyan}1A`, borderColor: `${colors.cyan}50`, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
+  browserNotice: { alignItems: "flex-start", backgroundColor: `${colors.cyan}18`, borderColor: `${colors.cyan}50`, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
   browserNoticeText: { color: colors.textSecondary, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 18 },
-  restrictionNotice: { alignItems: "flex-start", backgroundColor: `${colors.warning}1A`, borderColor: `${colors.warning}55`, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
-  restrictionNoticeText: { color: "#FCD98B", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 18 },
+  restrictionNotice: { alignItems: "flex-start", backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}50`, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 9, padding: 12 },
+  restrictionNoticeText: { color: "#FFD99A", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 18 },
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  stat: { flexBasis: "47%", flexGrow: 1, gap: 4, padding: 14 },
+  stat: { borderWidth: 1, borderRadius: 22, flexBasis: "47%", flexGrow: 1, gap: 4, padding: 16 },
   statIcon: { alignItems: "center", borderRadius: 14, height: 40, justifyContent: "center", marginBottom: 6, width: 40 },
-  statValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 28, fontVariant: ["tabular-nums"] },
+  statValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 30, fontVariant: ["tabular-nums"] },
   statLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   statDetail: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
-  offlineReadyCard: { alignItems: "center", backgroundColor: `${colors.success}14`, borderColor: `${colors.success}55`, borderRadius: 18, borderWidth: 1, flexDirection: "row", gap: 12, padding: 14 },
+  offlineReadyCard: { alignItems: "center", backgroundColor: `${colors.success}14`, borderColor: `${colors.success}50`, borderRadius: 22, borderWidth: 1, flexDirection: "row", gap: 12, padding: 16 },
   offlineReadyLabel: { alignItems: "center", flexDirection: "row", gap: 5 },
   offlineReadyKicker: { color: colors.success, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   offlineReadyTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 15 },
   offlineReadyMeta: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
-  offlineReadyButton: { alignItems: "center", backgroundColor: colors.success, borderRadius: 12, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 14 },
-  offlineReadyButtonText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
-  queueCard: { gap: 12, padding: 16 },
+  offlineReadyButton: { alignItems: "center", backgroundColor: colors.success, borderRadius: 14, boxShadow: "0 6px 16px rgba(32, 227, 162, 0.35)", flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 14 },
+  offlineReadyButtonText: { color: "#04130D", fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
+  queueCard: { gap: 14, padding: 18 },
   queueHeader: { alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "space-between" },
-  modeBadge: { alignItems: "center", backgroundColor: `${colors.indigo}26`, borderRadius: 999, flexDirection: "row", gap: 5, paddingHorizontal: 10, paddingVertical: 5 },
+  modeBadge: { alignItems: "center", backgroundColor: `${colors.indigo}24`, borderColor: `${colors.indigo}50`, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 5, paddingHorizontal: 10, paddingVertical: 5 },
   modeBadgeText: { color: colors.indigo, fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
   activeUrl: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 11 },
-  queueMetrics: { flexDirection: "row", gap: 8 },
-  queueMetric: { alignItems: "center", backgroundColor: colors.input, borderRadius: 12, flex: 1, flexDirection: "row", gap: 7, padding: 10 },
+  queueMetrics: { backgroundColor: "rgba(255,255,255,0.035)", borderRadius: 16, flexDirection: "row", paddingVertical: 10 },
+  queueMetric: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, justifyContent: "center", paddingHorizontal: 6 },
   queueMetricLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 10 },
-  queueMetricValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 15 },
+  queueMetricValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 16 },
   queueError: { color: colors.warning, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 17 },
-  solveButton: { alignItems: "center", backgroundColor: colors.orange, borderRadius: 12, flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 48, paddingHorizontal: 12 },
+  solveButton: { alignItems: "center", backgroundColor: colors.orange, borderRadius: 14, boxShadow: "0 8px 20px rgba(255, 139, 61, 0.35)", flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 48, paddingHorizontal: 12 },
   solveButtonText: { color: "#FFFFFF", flex: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
-  listHeader: { gap: 16 },
+  listHeader: { gap: 18 },
   linksHeaderCard: { ...sharedStyles.card, overflow: "hidden" },
-  linksHeader: { alignItems: "center", flexDirection: "row", gap: 10, padding: 16 },
+  linksHeader: { alignItems: "center", flexDirection: "row", gap: 10, padding: 18 },
   liveLabel: { alignItems: "center", backgroundColor: colors.input, borderRadius: 999, flexDirection: "row", gap: 6, paddingHorizontal: 10, paddingVertical: 6 },
-  liveLabelActive: { backgroundColor: `${colors.success}1F` },
+  liveLabelActive: { backgroundColor: `${colors.success}22` },
   liveDot: { backgroundColor: colors.muted, borderRadius: 99, height: 7, width: 7 },
-  liveDotActive: { backgroundColor: colors.success },
+  liveDotActive: { backgroundColor: colors.success, boxShadow: `0 0 8px ${colors.success}` },
   liveText: { color: colors.muted, fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
   liveTextActive: { color: colors.success },
-  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderRadius: 14, flexDirection: "row", gap: 8, marginBottom: 6, marginHorizontal: 14, paddingHorizontal: 12 },
+  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderRadius: 16, flexDirection: "row", gap: 8, marginBottom: 12, marginHorizontal: 14, paddingHorizontal: 12 },
   searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 46 },
   streaming: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   streamingText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   emptyLinks: { alignItems: "center", gap: 8, paddingHorizontal: 24, paddingVertical: 38 },
-  emptyIcon: { alignItems: "center", backgroundColor: colors.input, borderRadius: 28, height: 56, justifyContent: "center", width: 56 },
+  emptyIcon: { alignItems: "center", backgroundColor: `${colors.accent}18`, borderRadius: 28, height: 56, justifyContent: "center", width: 56 },
   emptyTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 16, textAlign: "center" },
   emptyDescription: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, lineHeight: 18, textAlign: "center" },
   menuRoot: { flex: 1 },
-  menuBackdrop: { backgroundColor: "rgba(0, 0, 0, 0.5)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  menuPanel: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 20, borderWidth: 1, gap: 4, padding: 10, position: "absolute", right: 14, top: 70, width: 270 },
-  menuTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 16, paddingHorizontal: 10, paddingVertical: 8 },
-  menuAction: { alignItems: "center", borderRadius: 12, flexDirection: "row", gap: 10, minHeight: 48, paddingHorizontal: 8 },
+  menuBackdrop: { backgroundColor: "rgba(3, 6, 14, 0.66)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
+  menuPanel: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 24, borderWidth: 1, boxShadow: "0 18px 40px rgba(0, 0, 0, 0.45)", gap: 4, padding: 14, position: "absolute", right: 14, top: 66, width: 300 },
+  menuHeader: { alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "space-between", paddingBottom: 8, paddingHorizontal: 4 },
+  menuHeaderCopy: { alignItems: "center", flex: 1, flexDirection: "row", gap: 10, minWidth: 0 },
+  menuIcon: { alignItems: "center", backgroundColor: `${colors.accent}24`, borderRadius: 12, height: 38, justifyContent: "center", width: 38 },
+  menuTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18 },
+  menuSubtitle: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
+  menuClose: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 12, height: 36, justifyContent: "center", width: 36 },
+  menuSectionLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, letterSpacing: 1.4, paddingBottom: 2, paddingHorizontal: 10, paddingTop: 8, textTransform: "uppercase" },
+  menuDivider: { backgroundColor: colors.border, height: 1, marginHorizontal: 4, marginVertical: 6 },
+  menuAction: { alignItems: "center", borderRadius: 14, flexDirection: "row", gap: 12, minHeight: 48, paddingHorizontal: 8 },
+  menuActionPressed: { backgroundColor: "rgba(255,255,255,0.06)" },
   menuActionText: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
   menuActionDestructive: { color: colors.error },
 });
