@@ -162,7 +162,8 @@ const matchesRegexRule = (pattern: string, searchable: string): boolean => {
 };
 
 const matchesWildcard = (pattern: string, searchable: string): boolean => {
-  const expression = pattern.split("*").map((part) => escapeRegExp(part).replace(/\^/g, "[^a-z0-9_.%-]" )).join(".*");
+  // escapeRegExp turns ^ into \^, so the separator swap must match the escaped caret.
+  const expression = pattern.split("*").map((part) => escapeRegExp(part).replace(/\\\^/g, "[^a-z0-9_.%-]")).join(".*");
   try {
     return new RegExp(expression, "i").test(searchable);
   } catch (error) {
@@ -240,8 +241,8 @@ export const parseImportedRules = (rawText: string): string[] => {
       if (typeof value === "object" && value !== null && "ruleText" in value && typeof value.ruleText === "string") return [value.ruleText.trim()];
       return [];
     }).filter(Boolean);
-  } catch (error) {
-    console.error("Rules are not JSON, reading line format", error);
+  } catch {
+    // Plain text lists are the normal case, not an error.
   }
   return source.split(/\r?\n/).flatMap((line) => {
     const trimmed = line.trim();

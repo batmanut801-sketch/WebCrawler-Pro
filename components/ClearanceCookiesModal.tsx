@@ -39,9 +39,10 @@ export function ClearanceCookiesModal({ visible, onClose, initialDomain = "" }: 
   const setClearanceCookie = useAppStore((state) => state.setClearanceCookie);
   const removeClearanceCookie = useAppStore((state) => state.removeClearanceCookie);
   const clearClearanceCookies = useAppStore((state) => state.clearClearanceCookies);
-  const [domain, setDomain] = useState("");
-  const [cookieString, setCookieString] = useState("");
-  const [userAgent, setUserAgent] = useState("");
+  // The parent keys this modal by visible + domain, so saved values load once on mount.
+  const [domain, setDomain] = useState(() => hostOf(initialDomain));
+  const [cookieString, setCookieString] = useState(() => useAppStore.getState().clearanceCookies.find((entry) => entry.domain === hostOf(initialDomain))?.cookieString ?? "");
+  const [userAgent, setUserAgent] = useState(() => useAppStore.getState().clearanceCookies.find((entry) => entry.domain === hostOf(initialDomain))?.userAgent ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [test, setTest] = useState<TestState>({ phase: "idle" });
@@ -56,10 +57,6 @@ export function ClearanceCookiesModal({ visible, onClose, initialDomain = "" }: 
     setFormError(null);
     setTest({ phase: "idle" });
   }, []);
-
-  useEffect(() => {
-    if (visible) loadDomain(initialDomain);
-  }, [visible, initialDomain, loadDomain]);
 
   useEffect(() => {
     if (!toast) return undefined;

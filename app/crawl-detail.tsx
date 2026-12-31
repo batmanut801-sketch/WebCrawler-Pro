@@ -20,7 +20,7 @@ import { getExclusionDomain } from "@/lib/exclusions";
 import type { DiscoveredLink } from "@/store/types";
 import { useAppStore } from "@/store/useAppStore";
 
-const filters = ["All", "Images", "Documents", "Code", "Links"] as const;
+const filters = ["All", "Images", "Documents", "Audio", "Video", "Code", "Links"] as const;
 
 export default function CrawlDetailScreen() {
   const params = useLocalSearchParams<{ sessionId?: string | string[] }>();

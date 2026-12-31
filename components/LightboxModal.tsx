@@ -14,6 +14,12 @@ interface LightboxModalProps {
 }
 
 export function LightboxModal({ link, onClose, onToast }: LightboxModalProps) {
+  if (!link) return null;
+  // A new key resets zoom and the error state for every image the user opens.
+  return <LightboxContent key={link.id} link={link} onClose={onClose} onToast={onToast} />;
+}
+
+function LightboxContent({ link, onClose, onToast }: LightboxModalProps & { link: DiscoveredLink }) {
   const [scale, setScale] = useState(1);
   const [imageError, setImageError] = useState(false);
 
@@ -36,7 +42,6 @@ export function LightboxModal({ link, onClose, onToast }: LightboxModalProps) {
     }
   }, [link, onToast]);
 
-  if (!link) return null;
   const dimensions = link.dimensions;
   return (
     <Modal animationType="fade" transparent visible={Boolean(link)} onRequestClose={onClose}>
