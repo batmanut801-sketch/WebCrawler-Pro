@@ -1,6 +1,7 @@
 import type { CrawlStatus, CustomRatioProfile, DiscoveredLink, FileType, ImageDimensions, UserAgentProfile } from "@/store/types";
 
 export const createId = (prefix: string): string => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
 export const getExtension = (url: string): string => {
   try {
     const pathname = new URL(url).pathname.toLowerCase();
