@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   errorBody: { flex: 1, gap: 8 },
   errorAction: { alignItems: "center", alignSelf: "flex-start", backgroundColor: colors.orange, borderRadius: 12, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 12 },
   clearanceChip: { alignItems: "center", alignSelf: "flex-start", backgroundColor: `${colors.orange}22`, borderColor: `${colors.orange}66`, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 7, minHeight: 44, paddingHorizontal: 14 },
-  clearanceChipActive: { backgroundColor: colors.success, borderColor: colors.success },
+  clearanceChipActive: { backgroundColor: `${colors.success}1F`, borderColor: `${colors.success}80` },
   clearanceChipText: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   clearanceBadge: { backgroundColor: colors.success, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   clearanceBadgeText: { color: "#04130D", fontFamily: "SpaceGrotesk_700Bold", fontSize: 10 },
