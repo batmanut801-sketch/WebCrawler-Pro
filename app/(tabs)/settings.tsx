@@ -179,6 +179,7 @@ export default function SettingsScreen() {
   }, []);
 
   const sessionActive = Boolean(settings.sessionCookies) || Object.keys(settings.customHeaders ?? {}).length > 0;
+  const appVersion = Constants.expoConfig?.version ?? "1.1.0";
 
   return (
     <ScreenState>
@@ -291,8 +292,8 @@ export default function SettingsScreen() {
             <NavRow color={colors.error} destructive disabled={bookmarks.length === 0} icon="trash" onPress={() => setConfirmBookmarksClear(true)} title="Clear All Bookmarks" />
           </Accordion>
 
-          <Accordion color={colors.muted} expanded={open.about} icon="information-circle" onToggle={() => toggleSection("about")} summary="Webcrawler Pro v1.0" title="Diagnostics & About">
-            <View style={styles.navRow}><IconSquare color={colors.muted} icon="information-circle" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Version</Text><Text style={styles.settingDescription}>Webcrawler Pro v{Constants.expoConfig?.version ?? "1.1.0"}</Text></View></View>
+          <Accordion color={colors.muted} expanded={open.about} icon="information-circle" onToggle={() => toggleSection("about")} summary={`Webcrawler Pro v${appVersion}`} title="Diagnostics & About">
+            <View style={styles.navRow}><IconSquare color={colors.muted} icon="information-circle" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Version</Text><Text style={styles.settingDescription}>Webcrawler Pro v{appVersion}</Text></View></View>
             <NavRow color={colors.orange} icon="refresh" onPress={() => setConfirmReset(true)} subtitle="Depth, delay, ratio and size" title="Reset crawler defaults" />
           </Accordion>
         </ScrollView>
@@ -300,7 +301,7 @@ export default function SettingsScreen() {
         <ConfirmModal confirmLabel="Clear indexed sites" destructive message="Delete every stored crawl session and its link index from this device?" onCancel={() => setConfirmClear(false)} onConfirm={handleClear} title="Clear indexed sites" visible={confirmClear} />
         <ConfirmModal confirmLabel="Reset defaults" message="Restore the default depth, request delay, ratio, and dimension filters?" onCancel={() => setConfirmReset(false)} onConfirm={handleReset} title="Reset crawler defaults" visible={confirmReset} />
         <UserAgentPickerModal agents={agents} activeAgentId={settings.activeUserAgentId} onClose={() => setAgentPickerVisible(false)} onOpenManager={openAgentManager} onSelect={handleQuickAgentSelect} visible={agentPickerVisible} />
-        <ClearanceCookiesModal initialDomain={clearanceDomain} onClose={() => setClearanceVisible(false)} visible={clearanceVisible} />
+        <ClearanceCookiesModal key={`${clearanceVisible}-${clearanceDomain}`} initialDomain={clearanceDomain} onClose={() => setClearanceVisible(false)} visible={clearanceVisible} />
         <AdBlockerModal onClose={() => setAdBlockerVisible(false)} visible={adBlockerVisible} />
         <BookmarksModal key={`${bookmarksVisible}-${bookmarkPanel}`} initialPanel={bookmarkPanel} onClose={() => setBookmarksVisible(false)} onCrawlTarget={handleCrawlBookmark} visible={bookmarksVisible} />
         <ExclusionsModal onAdd={addExclusion} onClear={clearExclusions} onClose={() => setExclusionsVisible(false)} onRemove={removeExclusion} rules={exclusions} visible={exclusionsVisible} />
