@@ -1,0 +1,12 @@
+name: Blank workflow
+
+on:
+  workflow_dispatch:
+
+jobs:
+  blank:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blank step
+        run: echo "Upload your files in the repository. Edit this workflow to add your build steps."
