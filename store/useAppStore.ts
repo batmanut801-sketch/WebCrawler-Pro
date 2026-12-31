@@ -5,7 +5,7 @@ import { isUrlExcluded, normalizeExclusionRule } from "@/lib/exclusions";
 import type { FilterCategory, FilterResult } from "@/lib/filterEngine";
 import { appStorage, trackLoading, useStorageStatus } from "./storage";
 import type { BlockPolicy, Bookmark, CrawlProgress, CrawlSession, CrawlerSettings, CustomFilterRule, CustomRatioProfile, DiscoveredLink, DownloadRecord, FileType, FilterStats, ManualExclusion, OfflinePage, OfflineWebsite, Preferences, SpeedPreset, UserAgentBackup, UserAgentCategory, UserAgentProfile } from "./types";
-import { cloneProfiles, createId } from "@/lib/utils";
+import { cloneProfiles, createId, getExtension } from "@/lib/utils";
 import { defaultBackups, defaultSessions, presetAgents } from "@/lib/presetData";
 import { createOfflinePage, getOfflineDomain, normalizeOfflineUrl } from "@/lib/offline";
 
@@ -416,7 +416,7 @@ export const useAppStore = create<AppStore>()(
           title: input.title,
           depth: 1,
           fileType: input.fileType,
-          extension: input.url.split("?")[0]?.split(".").pop()?.toLowerCase() ?? "html",
+          extension: getExtension(input.url),
           statusCode: input.statusCode,
           dimensions: input.dimensions,
           fileSizeKb: input.fileSizeKb,
