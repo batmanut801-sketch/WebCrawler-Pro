@@ -1,0 +1,1 @@
+{"parts":[{"name":"Crawler 403 handling","state":"try_it","detail":"Crawls with clearance cookies now send the exact Cookie header on iPhone, and a 403 page is retried in a hidden real browser view that shares cookies; try it on a protected site on your phone."}]}
