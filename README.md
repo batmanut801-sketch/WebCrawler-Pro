@@ -1,50 +1,39 @@
-# Welcome to your Fastshot app
+# Webcrawler Pro
 
-This is an [Expo](https://expo.dev) project created with [Fastshot](https://fastshot.ai), an AI-powered mobile development platform that helps you build React Native apps faster.
+Webcrawler Pro is an Expo (React Native) app that finds every link, image and file on a website and saves what you need for offline use.
 
-## Running locally:
+## Features
 
-1. Install dependencies
+- **File Extractor**: crawl a site up to 10 levels deep and index images, documents, audio, video, code and page links.
+- **Website Mirror**: save pages and assets in the same folder structure as the original site.
+- **Offline Reader**: read saved pages with a reader mode, themes, font size controls and a page tree.
+- **Deep file parser**: follow references inside XML sitemaps, RSS/Atom feeds, JSON, JavaScript files and M3U playlists.
+- **Ad & tracker shield**: block known ad, tracker and pop-up domains, with custom rules and exception rules.
+- **Bot barriers**: a hidden browser view passes JavaScript challenges automatically, saves its cookies (including HttpOnly cookies such as `cf_clearance` from the native cookie store) so mirror downloads and later requests reuse the cleared session, and keeps using browser mode for that site. Manual clearance cookies (`cf_clearance`, `__cf_bm`), custom headers, session cookies and browser identities still work when a site needs an interactive check.
+- **Filters**: seed-domain lock, keywords, manual exclusions, image ratio and minimum image size.
+- **Tools**: bookmarks (import/export Chrome, Safari and Firefox files), manual link entry, link inspector, JSON/CSV export and a download manager.
+- **Local data**: crawl history, settings and bookmarks stay on the device.
+
+## Run locally
+
+1. Install dependencies:
 
    ```bash
    bun install
    ```
 
-2. Start the app
+2. Start the app:
 
    ```bash
    npx expo start
    ```
 
-## Need help?
+3. Run the checks:
 
-Have questions or want to iterate on your app? Head back to [Fastshot](https://fastshot.ai) to continue chatting with our AI agents. They can help you:
+   ```bash
+   npx tsc --noEmit
+   bun run lint
+   bun run test
+   ```
 
-- Add new features and screens
-- Debug issues and fix bugs
-- Refactor and improve your code
-- Integrate APIs and third-party libraries
-
-## Learn more
-
-To learn more about developing your project, check out these resources:
-
-### Fastshot Resources
-- [Fastshot Platform](https://fastshot.ai): Build and iterate on your mobile apps with AI assistance
-- [Fastshot Documentation](https://fastshot.ai/docs): Learn how to make the most of AI-powered development
-- [Fastshot Community](https://fastshot.ai/community): Connect with other developers building with Fastshot
-
-### Expo Resources
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers building the future of mobile development with AI:
-
-- **[Fastshot Discord](https://fastshot.ai/discord)**: Get help, share your projects, and connect with other Fastshot users
-- **[Fastshot on GitHub](https://github.com/fastshot-ai)**: Contribute to our open source tools and integrations
-
-You can also join the broader Expo community:
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+An unsigned iOS IPA build runs from the GitHub Actions workflow in `.github/workflows/build.yml`.

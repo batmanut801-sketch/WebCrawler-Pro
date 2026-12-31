@@ -1,0 +1,6 @@
+{
+  "name": "cookie-jar",
+  "version": "1.0.0",
+  "description": "Reads HttpOnly cookies from the WebView cookie store",
+  "private": true
+}
