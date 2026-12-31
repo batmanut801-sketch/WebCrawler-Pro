@@ -1,13 +1,12 @@
 import { Platform } from "react-native";
-import { isWebViewFetchAvailable, webViewFetch } from "@/lib/webviewFetch";
+import { DEFAULT_BROWSER_USER_AGENT, isWebViewFetchAvailable, webViewFetch } from "@/lib/webviewFetch";
 import { isUrlExcluded } from "@/lib/exclusions";
-import type { CrawlMode, DiscoveredLink, FileType, NestedFileKind } from "@/store/types";
-import type { ManualExclusion } from "@/store/types";
-import type { BlockPolicy } from "@/store/types";
+import type { BlockPolicy, CrawlMode, DiscoveredLink, FileType, ManualExclusion, NestedFileKind } from "@/store/types";
 import { checkUrlAgainstFilters } from "@/lib/filterEngine";
 import type { FilterResult, FilterRule } from "@/lib/filterEngine";
 import { classifyNestedFile, extractNestedReferences } from "@/lib/nestedParser";
 import { useAppStore } from "@/store/useAppStore";
+import { readNativeCookieHeader } from "@/lib/nativeCookies";
 import { createId, getExtension, getFileType, getHttpStatusText } from "@/lib/utils";
 
 export interface CrawlOptions {
@@ -59,6 +58,8 @@ interface PageResponse {
   usedBrowserFallback: boolean;
   responseTimeMs: number;
   mimeType: string;
+  /** URL after redirects, when it came from a direct request. */
+  finalUrl?: string;
   error?: string;
 }
 
@@ -80,7 +81,18 @@ export interface LinkTestResult {
 }
 
 const requestTimeoutMs = 6500;
-const challengeMarkers = ["cf-chl-", "challenge-platform", "turnstile", "verify you are human", "checking your browser", "captcha"];
+// Phrases that only appear on real bot barriers, not on normal pages that embed a captcha widget.
+const challengeMarkers = [
+  "cf-chl-",
+  "cf-browser-verification",
+  "checking your browser",
+  "verify you are human",
+  "just a moment",
+  "enable javascript and cookies to continue",
+  "attention required",
+  "ddos-guard",
+];
+const widgetMarkers = ["challenge-platform", "turnstile", "captcha"];
 
 // Sleep that ends the moment the crawl is aborted, so Stop never waits on a timer.
 const abortableSleep = (milliseconds: number, signal: AbortSignal): Promise<void> =>
@@ -124,9 +136,24 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   return fallback;
 };
 
+const visiblePageText = (html: string): string => {
+  const body = /<body\b[^>]*>([\s\S]*?)<\/body>/i.exec(html)?.[1] ?? html;
+  return body
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+};
+
 const looksLikeBrowserChallenge = (html: string): boolean => {
   const normalized = html.toLowerCase();
-  return challengeMarkers.some((marker) => normalized.includes(marker));
+  if (challengeMarkers.some((marker) => normalized.includes(marker))) return true;
+  if (!widgetMarkers.some((marker) => normalized.includes(marker))) return false;
+  // A normal content page can load a captcha script. Count it as a barrier only when it has almost no readable text.
+  const text = visiblePageText(html);
+  return text.length < 300 && /captcha|turnstile|challenge/.test(text);
 };
 
 const fetchWithTimeout = async (url: string, init: RequestInit, signal: AbortSignal): Promise<Response> => {
@@ -192,6 +219,73 @@ const buildRequestHeaders = (url: string, userAgent: string, referer: string | u
 
 const isAssetUrl = (url: string): boolean => ["jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "ico", "bmp", "mp4", "mp3", "pdf", "zip", "woff", "woff2"].includes(getExtension(url));
 
+// Hosts that already needed the hidden browser. Later requests skip the direct attempt that failed.
+const browserModeHosts = new Set<string>();
+const AUTO_CAPTURE_NOTE = "Captured automatically by browser mode";
+
+const hostKeyFor = (url: string): string | undefined => {
+  const parsed = safeUrl(url);
+  return parsed ? parsed.hostname.toLowerCase().replace(/^www\./, "") : undefined;
+};
+
+const cookiePairs = (value: string): Map<string, string> => {
+  const pairs = new Map<string, string>();
+  for (const part of value.split(";")) {
+    const trimmed = part.trim();
+    const separator = trimmed.indexOf("=");
+    if (separator <= 0) continue;
+    pairs.set(trimmed.slice(0, separator).trim(), trimmed.slice(separator + 1).trim());
+  }
+  return pairs;
+};
+
+/** Saves cookies from the hidden browser session (including HttpOnly cookies from the native cookie store) so later direct requests and downloads reuse the cleared session. */
+const captureBrowserCookies = (url: string, cookies: string | undefined, userAgent: string | undefined): void => {
+  const cookieString = cookies?.trim() ?? "";
+  if (!cookieString || !/[^=;\s]+=[^;]*/.test(cookieString)) return;
+  const store = useAppStore.getState();
+  const existing = store.getClearanceCookieForDomain(url);
+  // Never replace cookies the user saved by hand.
+  if (existing && existing.notes !== AUTO_CAPTURE_NOTE) return;
+  const domain = existing?.notes === AUTO_CAPTURE_NOTE ? existing.domain : hostKeyFor(url);
+  if (!domain) return;
+  const merged = cookiePairs(existing?.notes === AUTO_CAPTURE_NOTE ? existing.cookieString : "");
+  cookiePairs(cookieString).forEach((value, name) => merged.set(name, value));
+  if (merged.size === 0) return;
+  const mergedCookie = Array.from(merged.entries()).map(([name, value]) => `${name}=${value}`).join("; ");
+  store.setClearanceCookie({ domain, cookieString: mergedCookie, userAgent: userAgent?.trim() || existing?.userAgent, notes: AUTO_CAPTURE_NOTE });
+};
+
+const browserUserAgentFor = (url: string, userAgent: string | undefined): string =>
+  useAppStore.getState().getClearanceCookieForDomain(url)?.userAgent?.trim() || userAgent?.trim() || DEFAULT_BROWSER_USER_AGENT;
+
+/** Loads a page in the hidden real browser so JavaScript challenges can pass without user input. */
+const fetchInHiddenBrowser = async (url: string, userAgent: string | undefined, signal: AbortSignal, startedAt: number): Promise<PageResponse | null> => {
+  if (Platform.OS === "web" || signal.aborted || !isWebViewFetchAvailable() || isAssetUrl(url)) return null;
+  const agent = browserUserAgentFor(url, userAgent);
+  try {
+    const rendered = await webViewFetch({
+      url,
+      userAgent: agent,
+      signal,
+      isReady: (html) => html.trim().length > 0 && !looksLikeBrowserChallenge(html),
+    });
+    // document.cookie cannot see HttpOnly cookies such as cf_clearance, so also read the native cookie store.
+    const nativeCookies = await readNativeCookieHeader(url);
+    const browserCookies = [nativeCookies, rendered.cookies?.trim() ?? ""].filter(Boolean).join("; ");
+    captureBrowserCookies(url, browserCookies, agent);
+    const hostKey = hostKeyFor(url);
+    if (rendered.ready) {
+      if (hostKey) browserModeHosts.add(hostKey);
+      return { ok: true, html: rendered.html, status: 200, statusText: "OK", usedBrowserFallback: true, responseTimeMs: Date.now() - startedAt, mimeType: "text/html" };
+    }
+    return null;
+  } catch (error) {
+    console.error("Browser-mode fetch failed", error);
+    return null;
+  }
+};
+
 const fetchPage = async (url: string, userAgent: string, sessionCookies: string | undefined, customHeaders: Record<string, string> | undefined, signal: AbortSignal, referer?: string): Promise<PageResponse> => {
   const startedAt = Date.now();
   const originReferer = safeUrl(url)?.origin;
@@ -210,9 +304,19 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
   let lastHttpFailure: { status: number; statusText: string; mimeType: string } | undefined;
   // Native has no CORS limits: one direct attempt plus one retry with an alternate identity, never public proxies.
   const requests = isWeb ? [url, ...proxyUrls] : [url, url];
+  const hostKey = hostKeyFor(url);
+  // Once a domain needed the hidden browser, later pages go straight there instead of repeating blocked fetch attempts.
+  if (!isWeb && hostKey && browserModeHosts.has(hostKey) && !signal.aborted) {
+    const browserPage = await fetchInHiddenBrowser(url, userAgent, signal, startedAt);
+    if (browserPage) return browserPage;
+  }
   for (let index = 0; index < requests.length; index += 1) {
     const requestUrl = requests[index];
-    const headers = !isWeb && index === 1 ? headersByAttempt[1] : headersByAttempt[0];
+    const isProxyRequest = isWeb && index > 0;
+    // Public CORS proxies are third parties: never give them cookies, tokens or custom headers.
+    const headers: Record<string, string> = isProxyRequest
+      ? { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9" }
+      : !isWeb && index === 1 ? headersByAttempt[1] : headersByAttempt[0];
     try {
       // iOS NSURLSession replaces a manual Cookie header with its own cookie jar unless credentials are omitted.
       const init: RequestInit = !isWeb && headers.Cookie ? { headers, credentials: "omit" } : { headers };
@@ -231,6 +335,14 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
       lastResponse = { status: response.status, statusText, mimeType };
       const html = await response.text();
       if (!response.ok) {
+        const challenge = mimeType.includes("html") && looksLikeBrowserChallenge(html);
+        if (challenge) {
+          // Bot walls can answer with 403, 429 or 503. Treat them all as a browser challenge.
+          lastHttpFailure = { status: 403, statusText: "Browser Challenge", mimeType };
+          lastError = `The target requires an interactive browser challenge for ${url}.`;
+          if (!isWeb) break;
+          continue;
+        }
         lastHttpFailure = lastResponse;
         lastError = `Site returned ${response.status} ${statusText}.`;
         // Only a block (403) is worth retrying with another identity on native.
@@ -241,11 +353,14 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
         lastError = `The response from ${url} was empty.`;
         continue;
       }
-       if (mimeType.includes("html") && looksLikeBrowserChallenge(html)) {
+      if (mimeType.includes("html") && looksLikeBrowserChallenge(html)) {
         lastHttpFailure = { status: 403, statusText: "Browser Challenge", mimeType };
         lastError = `The target requires an interactive browser challenge for ${url}.`;
         continue;
       }
+      // Proxy responses carry the proxy URL, so only a direct response reports the final URL.
+      const responseUrl = !isProxyRequest && typeof response.url === "string" && response.url ? safeUrl(response.url) : null;
+      const finalUrl = responseUrl && (responseUrl.protocol === "http:" || responseUrl.protocol === "https:") ? responseUrl.toString() : undefined;
       return {
         ok: true,
         html,
@@ -254,6 +369,7 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
         usedBrowserFallback: isWeb && index > 0,
         responseTimeMs: Date.now() - startedAt,
         mimeType,
+        finalUrl,
       };
     } catch (error) {
       if (signal.aborted) {
@@ -263,22 +379,14 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
       lastError = isAbortError(error) ? "Request timed out." : getErrorMessage(error, lastError);
     }
   }
-  if (!isWeb && lastHttpFailure?.status === 403 && !signal.aborted && isWebViewFetchAvailable() && !isAssetUrl(url)) {
-    // fetch() is blocked (TLS fingerprint): load the page in real WebKit, which shares cookies and passes challenges.
-    try {
-      const rendered = await webViewFetch({
-        url,
-        userAgent: useAppStore.getState().getClearanceCookieForDomain(url)?.userAgent?.trim() || userAgent?.trim() || undefined,
-        signal,
-        isReady: (html) => html.trim().length > 0 && !looksLikeBrowserChallenge(html),
-      });
-      if (rendered.ready) {
-        return { ok: true, html: rendered.html, status: 200, statusText: "OK", usedBrowserFallback: true, responseTimeMs: Date.now() - startedAt, mimeType: "text/html" };
-      }
+  if (!isWeb && lastHttpFailure?.status === 403 && !signal.aborted) {
+    // fetch() is blocked or challenged: load the page in the hidden real browser, which shares cookies and passes challenges.
+    const browserPage = await fetchInHiddenBrowser(url, userAgent, signal, startedAt);
+    if (browserPage) return browserPage;
+    if (isWebViewFetchAvailable() && !isAssetUrl(url)) {
       lastError = "The browser also hit a challenge. Solve it in Browser Solver, then retry.";
-    } catch (error) {
-      console.error("Browser-mode fetch failed", error);
-      if (signal.aborted) lastError = "Request canceled.";
+    } else if (signal.aborted) {
+      lastError = "Request canceled.";
     }
   }
   const failure = lastHttpFailure ?? lastResponse;
@@ -295,9 +403,22 @@ const fetchPage = async (url: string, userAgent: string, sessionCookies: string 
 };
 
 const getAttribute = (tag: string, name: string): string | undefined => {
-  const match = new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, "i").exec(tag);
-  return match?.[1]?.trim();
+  // The name needs a boundary, so "src" does not match "data-src" or "xlink:href".
+  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i").exec(tag);
+  const value = match?.[1] ?? match?.[2] ?? match?.[3];
+  return value?.trim() || undefined;
 };
+
+const decodeHtmlEntities = (value: string): string =>
+  value
+    .replace(/&(amp|quot|apos|lt|gt|nbsp);/gi, (entity, name: string) => {
+      const replacements: Record<string, string> = { amp: "&", apos: "'", gt: ">", lt: "<", nbsp: " ", quot: '"' };
+      return replacements[name.toLowerCase()] ?? entity;
+    })
+    .replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (entity, code: string) => {
+      const parsed = code.toLowerCase().startsWith("x") ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code, 10);
+      return Number.isFinite(parsed) && parsed > 0 && parsed <= 0x10ffff ? String.fromCodePoint(parsed) : entity;
+    });
 
 const keywordMatchFor = (url: string, values: string[], keywords: string[]): boolean => {
   if (keywords.length === 0) return false;
@@ -305,42 +426,71 @@ const keywordMatchFor = (url: string, values: string[], keywords: string[]): boo
   return keywords.some((keyword) => searchable.includes(keyword));
 };
 
-const extractReferences = (html: string, baseUrl: string, keywords: string[]): PageReference[] => {
+/** The first <base href> changes how every relative link on the page resolves. */
+const resolveBaseUrl = (html: string, pageUrl: string): string => {
+  const baseTag = /<base\b[^>]*>/i.exec(html)?.[0];
+  const baseHref = baseTag ? getAttribute(baseTag, "href") : undefined;
+  if (!baseHref) return pageUrl;
+  try {
+    const resolved = new URL(decodeHtmlEntities(baseHref), pageUrl);
+    return resolved.protocol === "http:" || resolved.protocol === "https:" ? resolved.toString() : pageUrl;
+  } catch {
+    return pageUrl;
+  }
+};
+
+const extractSrcsetUrls = (value: string): string[] => value.split(",").map((candidate) => candidate.trim().split(/\s+/)[0] ?? "").filter((candidate) => candidate.length > 0);
+
+const extractReferences = (html: string, pageUrl: string, keywords: string[]): PageReference[] => {
+  const baseUrl = resolveBaseUrl(html, pageUrl);
+  const selfUrl = pageUrl.split("#")[0];
   const references: PageReference[] = [];
   const unique = new Set<string>();
+  const addReference = (rawValue: string, details: { title?: string; anchorText?: string; altText?: string }) => {
+    const decoded = decodeHtmlEntities(rawValue).trim();
+    if (!decoded) return;
+    try {
+      const url = new URL(decoded, baseUrl).toString().split("#")[0];
+      const parsed = new URL(url);
+      if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || url === selfUrl || unique.has(url)) return;
+      unique.add(url);
+      references.push({ url, fileType: getFileType(url), ...details, keywordMatch: keywordMatchFor(url, [details.title ?? "", details.anchorText ?? "", details.altText ?? ""], keywords) });
+    } catch {
+      // One malformed attribute must not stop extraction from the rest of the page.
+    }
+  };
   const tagPattern = /<(a|area|img|source|script|link)\b[^>]*>/gi;
   let tagMatch = tagPattern.exec(html);
   while (tagMatch) {
     const tag = tagMatch[0];
     const tagName = tagMatch[1].toLowerCase();
-    const rawSources = getAttribute(tag, "href") ?? getAttribute(tag, "src") ?? getAttribute(tag, "srcset");
-    const anchorText = tagName === "a" ? getAttribute(tag, "title") : undefined;
-    const altText = getAttribute(tag, "alt");
     const title = getAttribute(tag, "title");
-    if (rawSources) {
-      for (const source of rawSources.split(",")) {
-        const raw = source.trim().split(/\s+/)[0];
-        try {
-          const url = new URL(raw, baseUrl).toString().split("#")[0];
-          if ((new URL(url).protocol !== "http:" && new URL(url).protocol !== "https:") || unique.has(url)) continue;
-          unique.add(url);
-          references.push({ url, fileType: getFileType(url), title, anchorText, altText, keywordMatch: keywordMatchFor(url, [title ?? "", anchorText ?? "", altText ?? ""], keywords) });
-        } catch {
-          // One malformed attribute must not stop extraction from the rest of the page.
-        }
-      }
+    const anchorText = tagName === "a" ? title : undefined;
+    const altText = getAttribute(tag, "alt");
+    const details = { title, anchorText, altText };
+    const rawValues: string[] = [];
+    const href = getAttribute(tag, "href");
+    if (href) rawValues.push(href);
+    const lazySource = tagName === "img" || tagName === "source" ? getAttribute(tag, "data-src") : undefined;
+    const src = getAttribute(tag, "src") ?? lazySource;
+    if (src) rawValues.push(src);
+    if (tagName === "img" || tagName === "source" || tagName === "link") {
+      const srcset = getAttribute(tag, "srcset") ?? getAttribute(tag, "data-srcset");
+      if (srcset) rawValues.push(...extractSrcsetUrls(srcset));
     }
+    rawValues.forEach((rawValue) => addReference(rawValue, details));
     tagMatch = tagPattern.exec(html);
   }
-  const anchorPattern = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const anchorPattern = /<a\b[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/a>/gi;
   let anchorMatch = anchorPattern.exec(html);
   while (anchorMatch) {
     try {
-      const url = new URL(anchorMatch[1], baseUrl).toString().split("#")[0];
-      const text = anchorMatch[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const rawHref = anchorMatch[1] ?? anchorMatch[2] ?? "";
+      const url = new URL(decodeHtmlEntities(rawHref), baseUrl).toString().split("#")[0];
+      const text = decodeHtmlEntities(anchorMatch[3].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
       const reference = references.find((item) => item.url === url);
-      if (reference) {
-        reference.anchorText = text || reference.anchorText;
+      if (reference && text) {
+        reference.anchorText = text;
         reference.keywordMatch = keywordMatchFor(reference.url, [reference.title ?? "", reference.anchorText ?? "", reference.altText ?? ""], keywords);
       }
     } catch {
@@ -385,7 +535,7 @@ export const crawlTarget = async (options: CrawlOptions): Promise<CrawlResult> =
   const blockPolicy = options.blockPolicy ?? "tag_and_block";
   const deepFileParserEnabled = options.deepFileParserEnabled ?? true;
   const maxQueueSize = 500;
-  const queue: Array<{ url: string; depth: number; referer?: string }> = [];
+  const queue: { url: string; depth: number; referer?: string }[] = [];
   const queued = new Set<string>();
   const visited = new Set<string>();
   let usedBrowserFallback = false;
@@ -483,23 +633,37 @@ export const crawlTarget = async (options: CrawlOptions): Promise<CrawlResult> =
         return;
       }
       if (page.usedBrowserFallback) usedBrowserFallback = true;
+      // A redirect can change host or protocol (example.com -> https://www.example.com).
+      // Follow the final URL so relative links and the seed domain stay correct.
+      const pageUrl = page.finalUrl && page.finalUrl !== current.url ? page.finalUrl.split("#")[0] : current.url;
+      if (pageUrl !== current.url) {
+        visited.add(pageUrl);
+        queued.add(pageUrl);
+      }
+      if (current.depth === 1) {
+        const finalSeed = safeUrl(pageUrl);
+        if (finalSeed) {
+          targetOrigin = finalSeed.origin;
+          targetHost = finalSeed.hostname.toLowerCase();
+        }
+      }
       try {
-        options.onPage?.({ url: current.url, html: page.html, depth: current.depth, status: page.status, mimeType: page.mimeType });
+        options.onPage?.({ url: pageUrl, html: page.html, depth: current.depth, status: page.status, mimeType: page.mimeType });
       } catch (error) {
         console.error("Could not save crawled page for offline reading", error);
         lastError = getErrorMessage(error, "Could not save crawled page for offline reading.");
       }
-      const nestedKind = deepFileParserEnabled ? classifyNestedFile(current.url, page.mimeType, page.html) : undefined;
+      const nestedKind = deepFileParserEnabled ? classifyNestedFile(pageUrl, page.mimeType, page.html) : undefined;
       const references: PageReference[] = [];
       const referenceUrls = new Set<string>();
       if (nestedKind) {
-        extractNestedReferences(page.html, current.url, nestedKind).forEach((nestedReference) => {
+        extractNestedReferences(page.html, pageUrl, nestedKind).forEach((nestedReference) => {
           if (referenceUrls.has(nestedReference.url)) return;
           referenceUrls.add(nestedReference.url);
           references.push({ url: nestedReference.url, fileType: getFileType(nestedReference.url), keywordMatch: keywordMatchFor(nestedReference.url, [], options.targetKeywords), nestedFrom: nestedReference.kind });
         });
       }
-      extractReferences(page.html, current.url, options.targetKeywords).forEach((reference) => {
+      extractReferences(page.html, pageUrl, options.targetKeywords).forEach((reference) => {
         if (referenceUrls.has(reference.url)) return;
         referenceUrls.add(reference.url);
         references.push(reference);
@@ -570,8 +734,8 @@ export const crawlTarget = async (options: CrawlOptions): Promise<CrawlResult> =
          const shouldQueueNestedFile = Boolean(nestedChild);
          if (current.depth < maxDepth && isAllowedCandidate(reference.url) && (shouldQueuePage || shouldQueueNestedFile) && queue.length < maxQueueSize && !visited.has(reference.url) && !queued.has(reference.url)) {
           queued.add(reference.url);
-          if (reference.keywordMatch) queue.unshift({ url: reference.url, depth: current.depth + 1, referer: current.url });
-          else queue.push({ url: reference.url, depth: current.depth + 1, referer: current.url });
+          if (reference.keywordMatch) queue.unshift({ url: reference.url, depth: current.depth + 1, referer: pageUrl });
+          else queue.push({ url: reference.url, depth: current.depth + 1, referer: pageUrl });
         }
       }
       depthReached = Math.max(depthReached, current.depth);
