@@ -182,7 +182,7 @@ export default function UserAgentModal() {
       <View style={[sharedStyles.screen, { paddingBottom: insets.bottom }]}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <View style={styles.backRow}><Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}><Ionicons color={colors.accent} name="chevron-back" size={20} /><Text selectable style={styles.backText}>Settings</Text></Pressable><Text selectable style={styles.routeLabel}>MANAGER</Text></View>
-           <AppHeader eyebrow="IDENTITY / REQUEST HEADERS" icon="finger-print-outline" title="User-Agent Manager" subtitle="Select a request profile, import a JSON list, or checkpoint your local profiles." right={<View style={styles.agentCount}><Text selectable style={styles.agentCountValue}>{agents.length}</Text><Text selectable style={styles.agentCountLabel}>profiles · {customCount} custom</Text></View>} />
+           <AppHeader badge={<View style={styles.agentCount}><Text selectable style={styles.agentCountValue}>{agents.length}</Text><Text selectable style={styles.agentCountLabel}>profiles · {customCount} custom</Text></View>} eyebrow="IDENTITY / REQUEST HEADERS" icon="finger-print-outline" title="User-Agent Manager" subtitle="Select a request profile, import a JSON list, or checkpoint your local profiles." />
            <View style={[sharedStyles.card, styles.card]}>
              <View style={styles.cardHeader}><View><Text selectable style={styles.kicker}>PROFILE LIBRARY</Text><Text selectable style={sharedStyles.sectionTitle}>Choose a request identity</Text></View><Ionicons color={colors.accent} name="radio-outline" size={21} /></View>
              <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search-outline" size={18} /><TextInput accessibilityLabel="Search user-agent profiles" autoCapitalize="none" autoCorrect={false} onChangeText={setSearch} placeholder="Search names, brands, or UA strings..." placeholderTextColor={colors.muted} style={styles.searchInput} value={search} /></View>
@@ -234,9 +234,9 @@ const styles = StyleSheet.create({
   backButton: { alignItems: "center", flexDirection: "row", gap: 3, minHeight: 44 },
   backText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   routeLabel: { color: colors.muted, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.1 },
-  agentCount: { alignItems: "flex-end", backgroundColor: colors.darkAccent, borderColor: colors.borderBright, borderRadius: 10, borderWidth: 1, minWidth: 68, paddingHorizontal: 9, paddingVertical: 7 },
+  agentCount: { alignItems: "center", backgroundColor: colors.darkAccent, borderColor: colors.borderBright, borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 38, paddingHorizontal: 12 },
   agentCountValue: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 16 },
-  agentCountLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 10 },
+  agentCountLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   card: { gap: 13, padding: 16 },
   cardHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.2 },

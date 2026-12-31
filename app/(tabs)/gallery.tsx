@@ -176,15 +176,20 @@ export default function GalleryScreen() {
             eyebrow="Library"
             title="Media browser"
           />
-          <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-            {ratioFilters.map((ratio) => <Chip color={colors.violet} compact icon={ratioIcons[ratio.value]} key={ratio.value} label={ratio.label} onPress={() => chooseRatio(ratio.value)} selected={settings.imageRatioFilter === ratio.value} />)}
-            <Chip color={colors.pink} compact icon="create" label={settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom W:H"} onPress={() => chooseRatio("Custom")} selected={settings.imageRatioFilter === "Custom"} />
-          </ScrollView>
-          <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search" size={18} /><TextInput accessibilityLabel="Search media assets" onChangeText={setSearch} placeholder="Search images" placeholderTextColor={colors.muted} style={styles.searchInput} value={search} />{search ? <Pressable accessibilityLabel="Clear search" accessibilityRole="button" onPress={() => setSearch("")} style={styles.clearSearch}><Ionicons color={colors.muted} name="close-circle" size={18} /></Pressable> : null}</View>
-          <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-            {sizeOptions.map((option) => <Chip color={colors.cyan} compact key={option} label={option} onPress={() => setSizeFilter(option)} selected={sizeFilter === option} />)}
-            {domains.map((item) => <Chip color={colors.accent} compact icon={item === domainAll ? "globe" : "link"} key={item} label={item} onPress={() => setDomain(item)} selected={domain === item} />)}
-          </ScrollView>
+          <View style={[sharedStyles.card, styles.filterCard]}>
+            <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search" size={18} /><TextInput accessibilityLabel="Search media assets" onChangeText={setSearch} placeholder="Search images" placeholderTextColor={colors.muted} style={styles.searchInput} value={search} />{search ? <Pressable accessibilityLabel="Clear search" accessibilityRole="button" onPress={() => setSearch("")} style={styles.clearSearch}><Ionicons color={colors.muted} name="close-circle" size={18} /></Pressable> : null}</View>
+            <Text style={styles.filterLabel}>Aspect ratio</Text>
+            <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
+              {ratioFilters.map((ratio) => <Chip color={colors.violet} compact icon={ratioIcons[ratio.value]} key={ratio.value} label={ratio.label} onPress={() => chooseRatio(ratio.value)} selected={settings.imageRatioFilter === ratio.value} />)}
+              <Chip color={colors.pink} compact icon="create" label={settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom W:H"} onPress={() => chooseRatio("Custom")} selected={settings.imageRatioFilter === "Custom"} />
+            </ScrollView>
+            <View style={styles.filterDivider} />
+            <Text style={styles.filterLabel}>Size and website</Text>
+            <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
+              {sizeOptions.map((option) => <Chip color={colors.cyan} compact key={option} label={option} onPress={() => setSizeFilter(option)} selected={sizeFilter === option} />)}
+              {domains.map((item) => <Chip color={colors.accent} compact icon={item === domainAll ? "globe" : "link"} key={item} label={item} onPress={() => setDomain(item)} selected={domain === item} />)}
+            </ScrollView>
+          </View>
           <View style={styles.resultHeader}>
             <Text style={sharedStyles.sectionTitle}>{filteredMedia.length} matching</Text>
             <View style={styles.resultActions}>
@@ -237,22 +242,25 @@ const styles = StyleSheet.create({
   downloadsButton: { alignItems: "center", backgroundColor: colors.violet, borderRadius: 22, height: 44, justifyContent: "center", width: 44 },
   queueBadge: { alignItems: "center", backgroundColor: colors.error, borderRadius: 10, height: 20, justifyContent: "center", minWidth: 20, paddingHorizontal: 4, position: "absolute", right: -4, top: -4 },
   queueBadgeText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
+  filterCard: { gap: 10, padding: 14 },
+  filterLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, letterSpacing: 0.9, textTransform: "uppercase" },
+  filterDivider: { backgroundColor: colors.border, height: 1 },
   horizontalScroll: { flexGrow: 0 },
   chipRow: { gap: 8 },
-  searchWrap: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 8, paddingHorizontal: 12 },
-  searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 46 },
+  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 8, paddingHorizontal: 12 },
+  searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 48 },
   clearSearch: { alignItems: "center", height: 44, justifyContent: "center", width: 36 },
   resultHeader: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   resultActions: { alignItems: "center", flexDirection: "row", gap: 8 },
-  selectButton: { alignItems: "center", backgroundColor: colors.card, borderRadius: 12, flexDirection: "row", gap: 5, minHeight: 40, paddingHorizontal: 12 },
-  selectButtonActive: { backgroundColor: `${colors.violet}26` },
+  selectButton: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 5, minHeight: 44, paddingHorizontal: 12 },
+  selectButtonActive: { backgroundColor: `${colors.violet}26`, borderColor: `${colors.violet}80` },
   selectButtonText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
-  selectionBar: { alignItems: "center", backgroundColor: colors.card, borderRadius: 14, flexDirection: "row", gap: 8, justifyContent: "space-between", padding: 9 },
+  selectionBar: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 18, borderWidth: 1, flexDirection: "row", gap: 8, justifyContent: "space-between", padding: 9 },
   selectionLink: { justifyContent: "center", minHeight: 44, paddingHorizontal: 8 },
   selectionLinkText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   disabled: { opacity: 0.45 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  tile: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 18, borderWidth: 1, overflow: "hidden" },
+  tile: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 20, borderWidth: 1, overflow: "hidden" },
   tileSelected: { borderColor: colors.violet, borderWidth: 2 },
   imageWrap: { backgroundColor: colors.input, overflow: "hidden", position: "relative" },
   image: { height: "100%", width: "100%" },

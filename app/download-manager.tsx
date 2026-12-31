@@ -4,7 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import type { ComponentProps } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { IosFilesNotice } from "@/components/IosFilesNotice";
@@ -117,7 +117,9 @@ export default function DownloadManagerScreen() {
   const offlinePages = offlineWebsites.reduce((total, site) => total + site.totalPages, 0);
   const offlineBytes = offlineWebsites.reduce((total, site) => total + site.totalSizeBytes, 0);
   const downloadedKb = downloads.reduce((total, item) => total + (item.status === "Completed" ? item.fileSizeKb ?? 0 : 0), 0);
+  const storageUsedKb = downloadedKb + offlineBytes / 1024;
   const activeCount = downloads.filter((item) => item.status === "Downloading").length;
+  const folderLabel = Platform.OS === "ios" ? "On My iPhone > Webcrawler Pro" : "App storage folder";
 
   return (
     <ScreenState>
@@ -127,17 +129,17 @@ export default function DownloadManagerScreen() {
             <Ionicons color={colors.accent} name="chevron-back" size={20} />
             <Text style={styles.backText}>Back</Text>
           </Pressable>
-          <AppHeader icon="cloud-download" subtitle="Files and websites saved on this device." tint={colors.cyan} title="Downloads" />
+          <AppHeader eyebrow="Storage / Saved Files" icon="cloud-download" subtitle="Files and websites saved on this device." tint={colors.cyan} title="Downloads" />
 
           <View style={[sharedStyles.card, styles.storageCard]}>
             <View style={styles.storageRow}>
               <StorageStat color={colors.cyan} icon="document" label="Files" value={String(downloads.length)} />
               <StorageStat color={colors.success} icon="cloud-done" label="Offline sites" value={String(offlineWebsites.length)} />
-              <StorageStat color={colors.violet} icon="server" label="Storage used" value={formatBytes(downloadedKb + offlineBytes / 1024)} />
+              <StorageStat color={colors.violet} icon="server" label="Storage used" value={storageUsedKb > 0 ? formatBytes(storageUsedKb) : "0 KB"} />
             </View>
             <View style={styles.pathRow}>
               <Ionicons color={colors.accent} name="folder-open" size={18} />
-              <View style={styles.flex}><Text style={styles.pathLabel}>On My iPhone &gt; Webcrawler Pro</Text><Text numberOfLines={1} style={styles.pathValue}>{settings.outputFolder}</Text></View>
+              <View style={styles.flex}><Text style={styles.pathLabel}>{folderLabel}</Text><Text numberOfLines={1} style={styles.pathValue}>{settings.outputFolder}</Text></View>
             </View>
           </View>
 
@@ -183,7 +185,7 @@ export default function DownloadManagerScreen() {
 }
 
 function StorageStat({ icon, label, value, color }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; value: string; color: string }) {
-  return <View style={styles.storageStat}><View style={[styles.storageIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={16} /></View><Text numberOfLines={1} style={styles.storageValue}>{value}</Text><Text numberOfLines={1} style={styles.storageLabel}>{label}</Text></View>;
+  return <View style={[styles.storageStat, { backgroundColor: `${color}12`, borderColor: `${color}30` }]}><View style={[styles.storageIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={16} /></View><Text numberOfLines={1} style={styles.storageValue}>{value}</Text><Text numberOfLines={1} style={styles.storageLabel}>{label}</Text></View>;
 }
 
 function TabButton({ active, icon, label, badge, onPress }: { active: boolean; icon: ComponentProps<typeof Ionicons>["name"]; label: string; badge: number; onPress: () => void }) {
@@ -229,6 +231,7 @@ function DownloadRow({ download, link, onOpen, onCopy, onDelete, onDownload, onS
             <Text style={styles.meta}>{formatBytes(download.fileSizeKb)}</Text>
             <Text style={styles.meta}>{formatDate(download.downloadedAt)}</Text>
           </View>
+          {download.status === "Failed" && download.error ? <Text numberOfLines={2} style={styles.rowError}>{download.error}</Text> : null}
         </View>
       </View>
       <View style={styles.rowActions}>
@@ -251,12 +254,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   backButton: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 3, minHeight: 44 },
   backText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 15 },
-  storageCard: { gap: 14, padding: 14 },
-  storageRow: { flexDirection: "row", gap: 10 },
-  storageStat: { flex: 1, gap: 3 },
+  storageCard: { gap: 12, padding: 14 },
+  storageRow: { flexDirection: "row", gap: 8 },
+  storageStat: { borderRadius: 16, borderWidth: 1, flex: 1, gap: 3, minWidth: 0, padding: 12 },
   storageIcon: { alignItems: "center", borderRadius: 10, height: 32, justifyContent: "center", marginBottom: 4, width: 32 },
-  storageValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18 },
-  storageLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
+  storageValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18, fontVariant: ["tabular-nums"] },
+  storageLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   pathRow: { alignItems: "center", backgroundColor: colors.input, borderRadius: 12, flexDirection: "row", gap: 10, padding: 12 },
   pathLabel: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   pathValue: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, marginTop: 2 },
@@ -295,6 +298,7 @@ const styles = StyleSheet.create({
   fileIcon: { alignItems: "center", backgroundColor: `${colors.cyan}26`, borderRadius: 12, height: 64, justifyContent: "center", width: 64 },
   fileName: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   url: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 10, marginTop: 2 },
+  rowError: { color: "#FFB3C1", fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11, lineHeight: 15, marginTop: 6 },
   metaRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
   statusTag: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   status: { fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },

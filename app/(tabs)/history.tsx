@@ -67,6 +67,7 @@ export default function HistoryScreen() {
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <AppHeader
             badge={<Pressable accessibilityLabel="Add link" accessibilityRole="button" onPress={() => setManualLinkVisible(true)} style={styles.addButton}><Ionicons color="#FFFFFF" name="add" size={24} /></Pressable>}
+            eyebrow="Workspace / Crawl Log"
             icon="time"
             subtitle="Every crawl stays searchable on this device."
             tint={colors.indigo}
@@ -93,7 +94,7 @@ export default function HistoryScreen() {
 }
 
 function SummaryStat({ value, label, icon, color }: { value: string; label: string; icon: ComponentProps<typeof Ionicons>["name"]; color: string }) {
-  return <View style={[sharedStyles.card, styles.summaryStat]}><View style={[styles.summaryIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={16} /></View><Text style={styles.summaryValue}>{value}</Text><Text style={styles.summaryLabel}>{label}</Text></View>;
+  return <View style={[sharedStyles.card, styles.summaryStat, { backgroundColor: `${color}12`, borderColor: `${color}30` }]}><View style={[styles.summaryIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={16} /></View><Text style={styles.summaryValue}>{value}</Text><Text style={styles.summaryLabel}>{label}</Text></View>;
 }
 
 function SessionCard({ session, offlineWebsite, onOpen, onDelete, onOpenOffline }: { session: CrawlSession; offlineWebsite?: OfflineWebsite; onOpen: (sessionId: string) => void; onDelete: (session: CrawlSession) => void; onOpenOffline: (website: OfflineWebsite) => void }) {
@@ -130,15 +131,15 @@ const styles = StyleSheet.create({
   content: { ...sharedStyles.content, gap: 14, paddingBottom: 42 },
   addButton: { alignItems: "center", backgroundColor: colors.indigo, borderRadius: 22, height: 44, justifyContent: "center", width: 44 },
   toolbar: { alignItems: "center", flexDirection: "row", gap: 8 },
-  searchWrap: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 14, borderWidth: 1, flex: 1, flexDirection: "row", gap: 8, minWidth: 0, paddingHorizontal: 12 },
-  searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 46 },
-  clearButton: { alignItems: "center", backgroundColor: `${colors.error}1F`, borderRadius: 14, height: 48, justifyContent: "center", width: 48 },
+  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 16, borderWidth: 1, flex: 1, flexDirection: "row", gap: 8, minWidth: 0, paddingHorizontal: 12 },
+  searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 48 },
+  clearButton: { alignItems: "center", backgroundColor: `${colors.error}1F`, borderColor: `${colors.error}45`, borderRadius: 16, borderWidth: 1, height: 50, justifyContent: "center", width: 50 },
   disabledButton: { opacity: 0.4 },
   summaryRow: { flexDirection: "row", gap: 10 },
-  summaryStat: { flex: 1, gap: 2, padding: 12 },
-  summaryIcon: { alignItems: "center", borderRadius: 10, height: 30, justifyContent: "center", marginBottom: 6, width: 30 },
-  summaryValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 22 },
-  summaryLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
+  summaryStat: { flex: 1, gap: 2, padding: 14 },
+  summaryIcon: { alignItems: "center", borderRadius: 12, height: 34, justifyContent: "center", marginBottom: 6, width: 34 },
+  summaryValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 26, fontVariant: ["tabular-nums"] },
+  summaryLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   sessionCard: { overflow: "hidden" },
   sessionMain: { gap: 10, padding: 14 },
   domainRow: { alignItems: "center", flexDirection: "row", gap: 10 },
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   statusTag: { alignItems: "center", alignSelf: "flex-start", borderRadius: 999, flexDirection: "row", gap: 6, maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 5 },
   statusDot: { borderRadius: 99, height: 6, width: 6 },
   statusText: { flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
-  cardActions: { borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 12 },
+  cardActions: { borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 12, paddingHorizontal: 14 },
   actionButton: { alignItems: "center", borderRadius: 12, flexDirection: "row", gap: 6, minHeight: 44, paddingHorizontal: 14 },
   actionText: { fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 54 },

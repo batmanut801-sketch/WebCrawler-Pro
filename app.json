@@ -18,8 +18,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#10192b"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#081139"
       },
       "edgeToEdgeEnabled": true
     },
@@ -36,7 +36,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0a0a0a"
+          "backgroundColor": "#081139"
         }
       ],
       "@react-native-community/datetimepicker",

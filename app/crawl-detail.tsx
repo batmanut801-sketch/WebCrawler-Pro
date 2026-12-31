@@ -123,11 +123,11 @@ export default function CrawlDetailScreen() {
       <View style={sharedStyles.screen}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <View style={styles.backRow}><Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}><Ionicons color={colors.accent} name="chevron-back" size={20} /><Text selectable style={styles.backText}>History</Text></Pressable><Text selectable style={styles.routeLabel}>INDEX DETAIL</Text></View>
-           <AppHeader eyebrow="SESSION / LINK INDEX" icon="list-outline" title={session.targetUrl.replace(/^https?:\/\//, "").split("/")[0]} subtitle={`Completed ${formatDate(session.endTime)} · ${crawlStatusLabel(session.status, session.browserFallbackUsed, session.statusMessage)}`} />
+           <AppHeader eyebrow="SESSION / LINK INDEX" icon="list-outline" title={session.targetUrl.replace(/^https?:\/\//, "").split("/")[0]} subtitle={`${formatDate(session.endTime)} · ${crawlStatusLabel(session.status, session.browserFallbackUsed, session.statusMessage)}`} />
            <View style={[sharedStyles.card, styles.overviewCard]}>
              <Text selectable style={styles.targetUrl}>{session.targetUrl}</Text>
              {session.statusMessage ? <View style={styles.restrictionNotice}><Ionicons color={colors.warning} name="shield-outline" size={18} /><Text selectable style={styles.restrictionText}>{session.statusMessage} Response details are available in the link inspector.</Text></View> : null}
-             <View style={styles.overviewGrid}><OverviewStat label="DEPTH" value={String(session.maxDepth)} /><OverviewStat label="DURATION" value={formatDuration(session.startTime, session.endTime)} /><OverviewStat label="LINKS" value={String(session.stats.totalLinks)} /><OverviewStat label="IMAGES" value={String(session.stats.imagesCount)} /><OverviewStat label="DOCS" value={String(session.stats.docsCount)} /></View>
+             <View style={styles.overviewGrid}><OverviewStat color={colors.accent} label="DEPTH" value={String(session.maxDepth)} /><OverviewStat color={colors.cyan} label="DURATION" value={formatDuration(session.startTime, session.endTime)} /><OverviewStat color={colors.violet} label="LINKS" value={String(session.stats.totalLinks)} /><OverviewStat color={colors.success} label="IMAGES" value={String(session.stats.imagesCount)} /><OverviewStat color={colors.orange} label="DOCS" value={String(session.stats.docsCount)} /></View>
           </View>
           <View style={[sharedStyles.card, styles.linksCard]}>
             <View style={styles.filterHeader}><View><Text selectable style={styles.kicker}>FULL LINK INDEX</Text><Text selectable style={sharedStyles.sectionTitle}>{links.length} matching records</Text></View><Text selectable style={styles.exported}>{exported ? `${exported} READY` : "LOCAL"}</Text></View>
@@ -151,8 +151,8 @@ export default function CrawlDetailScreen() {
   );
 }
 
-function OverviewStat({ label, value }: { label: string; value: string }) {
-  return <View style={styles.overviewStat}><Text selectable style={styles.overviewLabel}>{label}</Text><Text selectable style={styles.overviewValue}>{value}</Text></View>;
+function OverviewStat({ label, value, color }: { label: string; value: string; color: string }) {
+  return <View style={[styles.overviewStat, { backgroundColor: `${color}12`, borderColor: `${color}30` }]}><Text selectable style={styles.overviewLabel}>{label}</Text><Text selectable style={[styles.overviewValue, { color }]}>{value}</Text></View>;
 }
 
 const styles = StyleSheet.create({
@@ -165,16 +165,16 @@ const styles = StyleSheet.create({
   targetUrl: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, lineHeight: 18 },
   restrictionNotice: { alignItems: "flex-start", backgroundColor: "#3A2D18", borderColor: colors.warning, borderRadius: 10, borderWidth: 1, flexDirection: "row", gap: 8, padding: 11 },
   restrictionText: { color: "#FCD98B", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 18 },
-  overviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 14 },
-  overviewStat: { minWidth: 82 },
-  overviewLabel: { color: colors.muted, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 9, letterSpacing: 0.8 },
-  overviewValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 20, marginTop: 4 },
+  overviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  overviewStat: { borderRadius: 14, borderWidth: 1, flex: 1, gap: 2, minWidth: 88, paddingHorizontal: 11, paddingVertical: 10 },
+  overviewLabel: { color: colors.textSecondary, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 9, letterSpacing: 0.8 },
+  overviewValue: { fontFamily: "SpaceGrotesk_700Bold", fontSize: 21, fontVariant: ["tabular-nums"], marginTop: 2 },
   linksCard: { gap: 13, overflow: "hidden", paddingTop: 16 },
   filterHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16 },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.2 },
   exported: { color: colors.success, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10 },
-  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 10, borderWidth: 1, flexDirection: "row", gap: 8, marginHorizontal: 12, paddingHorizontal: 11 },
-  searchInput: { color: colors.text, flex: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, minHeight: 44 },
+  searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 8, marginHorizontal: 12, paddingHorizontal: 12 },
+  searchInput: { color: colors.text, flex: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, minHeight: 46 },
   horizontalScroll: { flexGrow: 0, paddingHorizontal: 12 },
   chipRow: { gap: 7 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 44 },
@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
   emptyText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
   actionsCard: { gap: 13, padding: 16 },
   actionRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  outlineButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 10, borderWidth: 1, justifyContent: "center", minHeight: 48, minWidth: 54, paddingHorizontal: 13 },
+  outlineButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 14, borderWidth: 1, justifyContent: "center", minHeight: 48, minWidth: 54, paddingHorizontal: 13 },
   outlineText: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 11 },
-  offlineButton: { alignItems: "center", backgroundColor: colors.success, borderRadius: 10, flexDirection: "row", gap: 7, justifyContent: "center", minHeight: 48, paddingHorizontal: 13 },
+  offlineButton: { alignItems: "center", backgroundColor: colors.success, borderRadius: 14, flexDirection: "row", gap: 7, justifyContent: "center", minHeight: 48, paddingHorizontal: 13 },
   offlineButtonText: { color: "#03111D", fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  deleteSessionButton: { alignItems: "center", borderColor: `${colors.error}70`, borderRadius: 10, borderWidth: 1, flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 46 },
+  deleteSessionButton: { alignItems: "center", borderColor: `${colors.error}70`, borderRadius: 14, borderWidth: 1, flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 48 },
   deleteSessionText: { color: colors.error, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   missing: { alignItems: "center", backgroundColor: colors.background, flex: 1, gap: 10, justifyContent: "center", padding: 28 },
   missingTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 19 },

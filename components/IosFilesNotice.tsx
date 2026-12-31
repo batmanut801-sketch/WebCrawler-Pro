@@ -1,16 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/theme";
 
 export function IosFilesNotice() {
+  const isIos = Platform.OS === "ios";
   return (
     <View style={styles.notice}>
       <View style={styles.icon}>
         <Ionicons color={colors.accent} name="folder-open" size={18} />
       </View>
       <View style={styles.copy}>
-        <Text style={styles.label}>Files app on iPhone</Text>
-        <Text style={styles.message}>{"Files appear in the Files app under \"On My iPhone > Webcrawler Pro\"."}</Text>
+        <Text style={styles.label}>{isIos ? "Files app on iPhone" : "App storage folder"}</Text>
+        <Text style={styles.message}>{isIos ? "Files appear in the Files app under \"On My iPhone > Webcrawler Pro\"." : "Downloaded files are saved in the app storage folder on this device."}</Text>
       </View>
     </View>
   );
