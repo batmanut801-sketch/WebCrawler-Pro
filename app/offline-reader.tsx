@@ -8,9 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OfflineBrowserFrame } from "@/components/OfflineBrowserFrame";
 import { ScreenState } from "@/components/ScreenState";
 import { colors, sharedStyles } from "@/constants/theme";
-import { writeTextFileToDocumentsAsync } from "@/lib/fileStorage";
 import * as FileSystem from "expo-file-system/legacy";
-import { getMirrorFileUri } from "@/lib/fileStorage";
+import { getMirrorFileUri, writeTextFileToDocumentsAsync } from "@/lib/fileStorage";
 import { buildPathTree, findPageUrlForMirrorPath, urlToMirrorPath, type PathTreeNode } from "@/lib/mirrorPaths";
 import { getOfflinePath, htmlToPlainText, normalizeOfflineUrl } from "@/lib/offline";
 import { formatBytes, formatDate } from "@/lib/utils";
@@ -62,16 +61,17 @@ export default function OfflineReaderScreen() {
   const readerText = currentPage?.plainText ?? (currentPage ? htmlToPlainText(currentPage.html) : "");
   const readingMinutes = Math.max(1, Math.ceil(readerText.split(/\s+/).filter(Boolean).length / 220));
 
-  const [localFileUri, setLocalFileUri] = useState<string | undefined>();
+  // Stored with its URL so a page that has no local file never sees another page's URI.
+  const [localFile, setLocalFile] = useState<{ url: string; uri?: string } | null>(null);
   const localRootUri = useMemo(() => Platform.OS === "web" ? undefined : `${getMirrorFileUri(outputFolder, "")}/`, [outputFolder]);
   const currentPageUrl = currentPage?.url;
+  const localFileUri = currentPageUrl && localFile?.url === currentPageUrl ? localFile.uri : undefined;
   useEffect(() => {
-    let cancelled = false;
-    setLocalFileUri(undefined);
     if (Platform.OS === "web" || !currentPageUrl) return;
+    let cancelled = false;
     const candidate = getMirrorFileUri(outputFolder, urlToMirrorPath(currentPageUrl));
     FileSystem.getInfoAsync(candidate)
-      .then((info) => { if (!cancelled && info.exists && !info.isDirectory) setLocalFileUri(candidate); })
+      .then((info) => { if (!cancelled && info.exists && !info.isDirectory) setLocalFile({ url: currentPageUrl, uri: candidate }); })
       .catch((error: unknown) => console.error("Could not check for a local mirrored page", error));
     return () => { cancelled = true; };
   }, [currentPageUrl, outputFolder]);
