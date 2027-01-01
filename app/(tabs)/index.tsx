@@ -692,7 +692,7 @@ function ChromeMenu({ visible, onClose, onAddLink, onClearData, onDeveloperTools
 }
 
 function MenuAction({ icon, label, onPress, color, destructive = false }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; color: string; destructive?: boolean }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuAction, pressed && styles.menuActionPressed]}><View style={[styles.rowIcon, { backgroundColor: `${color}24` }]}><Ionicons color={color} name={icon} size={18} /></View><Text style={[styles.menuActionText, destructive && styles.menuActionDestructive]}>{label}</Text><Ionicons color={colors.muted} name="chevron-forward" size={15} /></Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuAction, pressed && styles.menuActionPressed]}><View style={styles.rowIcon}><Ionicons color={color} name={icon} size={18} /></View><Text style={[styles.menuActionText, destructive && styles.menuActionDestructive]}>{label}</Text><Ionicons color={colors.muted} name="chevron-forward" size={15} /></Pressable>;
 }
 
 const styles = StyleSheet.create({
@@ -808,13 +808,13 @@ const styles = StyleSheet.create({
   emptyDescription: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, lineHeight: 18, textAlign: "center" },
   menuRoot: { flex: 1 },
   menuBackdrop: { backgroundColor: "rgba(3, 6, 14, 0.66)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  menuPanel: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 8, borderWidth: 1, boxShadow: "0 18px 40px rgba(0, 0, 0, 0.45)", gap: 4, padding: 12, position: "absolute", right: 14, top: 66, width: 300 },
+  menuPanel: { backgroundColor: colors.surface, gap: 4, padding: 12, position: "absolute", right: 14, top: 66, width: 300 },
   menuHeader: { alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "space-between", paddingBottom: 7, paddingHorizontal: 4 },
   menuHeaderCopy: { alignItems: "center", flex: 1, flexDirection: "row", gap: 10, minWidth: 0 },
-  menuIcon: { alignItems: "center", backgroundColor: `${colors.accent}24`, borderRadius: 5, height: 33, justifyContent: "center", width: 33 },
+  menuIcon: { alignItems: "center", height: 33, justifyContent: "center", width: 33 },
   menuTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18 },
   menuSubtitle: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
-  menuClose: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 5, height: 32, justifyContent: "center", width: 32 },
+  menuClose: { alignItems: "center", height: 32, justifyContent: "center", width: 32 },
   menuSectionLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, letterSpacing: 1.4, paddingBottom: 2, paddingHorizontal: 9, paddingTop: 7, textTransform: "uppercase" },
   menuDivider: { backgroundColor: colors.border, height: 1, marginHorizontal: 4, marginVertical: 6 },
   menuAction: { alignItems: "center", borderRadius: 5, flexDirection: "row", gap: 12, minHeight: 42, paddingHorizontal: 7 },

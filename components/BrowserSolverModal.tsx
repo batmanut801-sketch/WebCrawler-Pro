@@ -151,7 +151,7 @@ export function BrowserSolverModal({ visible, targetUrl, sessionCookies = "", cu
               {frameError ? <View style={styles.frameError}><Ionicons color={colors.warning} name="warning-outline" size={19} /><Text selectable style={styles.frameErrorText}>{frameError}</Text><Pressable accessibilityRole="button" onPress={handleReload} style={styles.retryButton}><Text selectable style={styles.retryText}>Retry</Text></Pressable></View> : null}
             </View>
             <View style={styles.statusRow}>
-              <View style={[styles.statusPill, jsStatus?.kind === "error" && styles.statusPillError]}><Ionicons color={jsStatus?.kind === "error" ? colors.warning : colors.success} name={jsStatus?.kind === "error" ? "bug-outline" : "flash-outline"} size={13} /><Text numberOfLines={1} selectable style={styles.statusText}>{jsStatus?.kind === "error" ? `JS error caught: ${jsStatus.message}` : jsStatus ? "JS Active" : "Waiting for page scripts"}</Text></View>
+              <View style={styles.statusPill}><Ionicons color={jsStatus?.kind === "error" ? colors.warning : colors.success} name={jsStatus?.kind === "error" ? "bug-outline" : "flash-outline"} size={13} /><Text numberOfLines={1} selectable style={styles.statusText}>{jsStatus?.kind === "error" ? `JS error caught: ${jsStatus.message}` : jsStatus ? "JS Active" : "Waiting for page scripts"}</Text></View>
               <Pressable accessibilityRole="button" onPress={handleToggleProfile} style={styles.profileButton}><Text selectable style={styles.smallButtonText}>{profile === "mobile" ? "Mobile Safari" : "Desktop Chrome"}</Text></Pressable>
               <Pressable accessibilityRole="button" onPress={() => void handleOpenExternal()} style={styles.profileButton}><Ionicons color={colors.accentSecondary} name="compass-outline" size={15} /><Text selectable style={styles.smallButtonText}>Open in Safari</Text></Pressable>
             </View>
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   browserActions: { alignItems: "center", flexDirection: "row", gap: 3 },
   browserIconButton: { alignItems: "center", borderRadius: 6, height: 39, justifyContent: "center", width: 39 },
   content: { gap: 13, padding: 12, paddingBottom: 24 },
-  frameShell: { backgroundColor: "#FFFFFF", borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, overflow: "hidden", position: "relative" },
+  frameShell: { backgroundColor: "#FFFFFF", overflow: "hidden", position: "relative" },
   frame: { flex: 1 },
   loadingOverlay: { alignItems: "center", backgroundColor: "rgba(32, 33, 36, 0.72)", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0, gap: 10 },
   loadingText: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
@@ -198,11 +198,11 @@ const styles = StyleSheet.create({
   frameErrorText: { color: "#FCD98B", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11, lineHeight: 16 },
   retryButton: { borderColor: colors.warning, borderRadius: 4, borderWidth: 1, minHeight: 32, justifyContent: "center", paddingHorizontal: 9 },
   retryText: { color: "#FCD98B", fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
-  instructionCard: { backgroundColor: colors.darkAccent, borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, gap: 8, padding: 11 },
+  instructionCard: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 8, padding: 11 },
   instructionHeader: { alignItems: "center", flexDirection: "row", gap: 8 },
   instructionTitle: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   instructionText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 18 },
-  sessionCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 6, borderWidth: 1, gap: 11, padding: 13 },
+  sessionCard: { borderTopColor: colors.border, borderTopWidth: 1, gap: 11, padding: 13 },
   sectionHeader: { alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "space-between" },
   sectionCopy: { flex: 1, minWidth: 0 },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.1 },
@@ -210,16 +210,15 @@ const styles = StyleSheet.create({
   fieldLabel: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1 },
   cookieInput: { backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, lineHeight: 18, minHeight: 69, padding: 10 },
   sessionActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  smallButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 35, paddingHorizontal: 9 },
+  smallButton: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 35, paddingHorizontal: 9 },
   smallButtonText: { color: colors.accentSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   headerInput: { backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, lineHeight: 18, minHeight: 77, padding: 10 },
   helper: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11, lineHeight: 16 },
-  formMessage: { alignItems: "flex-start", backgroundColor: "#3A2D18", borderColor: colors.warning, borderRadius: 4, borderWidth: 1, flexDirection: "row", gap: 8, padding: 9 },
+  formMessage: { alignItems: "flex-start", borderBottomColor: colors.warning, borderBottomWidth: 1, borderTopColor: colors.warning, borderTopWidth: 1, flexDirection: "row", gap: 8, padding: 9 },
   formMessageText: { color: "#FCD98B", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11, lineHeight: 16 },
   statusRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  statusPill: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 6, borderWidth: 1, flexDirection: "row", flexShrink: 1, gap: 5, maxWidth: "100%", paddingHorizontal: 9, paddingVertical: 5 },
-  statusPillError: { borderColor: colors.warning },
+  statusPill: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 5, maxWidth: "100%", paddingHorizontal: 4, paddingVertical: 5 },
   statusText: { color: colors.textSecondary, flexShrink: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 10 },
-  profileButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 39, paddingHorizontal: 9 },
+  profileButton: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 39, paddingHorizontal: 9 },
   disabledButton: { opacity: 0.62 },
 });

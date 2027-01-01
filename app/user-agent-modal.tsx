@@ -183,7 +183,7 @@ export default function UserAgentModal() {
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <View style={styles.backRow}><Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}><Ionicons color={colors.accent} name="chevron-back" size={20} /><Text selectable style={styles.backText}>Settings</Text></Pressable><Text selectable style={styles.routeLabel}>MANAGER</Text></View>
            <AppHeader badge={<View style={styles.agentCount}><Text selectable style={styles.agentCountValue}>{agents.length}</Text><Text selectable style={styles.agentCountLabel}>profiles · {customCount} custom</Text></View>} eyebrow="IDENTITY / REQUEST HEADERS" icon="finger-print-outline" title="User-Agent Manager" subtitle="Select a request profile, import a JSON list, or checkpoint your local profiles." />
-           <View style={[sharedStyles.card, styles.card]}>
+           <View style={styles.card}>
              <View style={styles.cardHeader}><View><Text selectable style={styles.kicker}>PROFILE LIBRARY</Text><Text selectable style={sharedStyles.sectionTitle}>Choose a request identity</Text></View><Ionicons color={colors.accent} name="radio-outline" size={21} /></View>
              <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search-outline" size={18} /><TextInput accessibilityLabel="Search user-agent profiles" autoCapitalize="none" autoCorrect={false} onChangeText={setSearch} placeholder="Search names, brands, or UA strings..." placeholderTextColor={colors.muted} style={styles.searchInput} value={search} /></View>
              <ScrollView contentContainerStyle={styles.categoryRow} horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
@@ -196,7 +196,7 @@ export default function UserAgentModal() {
              <View style={styles.resultRow}><Text selectable style={styles.resultText}>{filteredAgents.length} of {agents.length} profiles</Text>{search || categoryFilter !== "all" ? <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.clearButton}><Text selectable style={styles.clearText}>Clear filters</Text></Pressable> : null}</View>
              {filteredAgents.length > 0 ? <View style={styles.agentList}>{filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} selected={agent.id === activeUserAgentId} onCopy={handleCopy} onDelete={setAgentToDelete} onEdit={handleEdit} onSelect={handleSelect} />)}</View> : <View style={styles.emptyAgents}><Ionicons color={colors.muted} name="search-outline" size={28} /><Text selectable style={styles.emptyTitle}>No profiles match those filters</Text><Text selectable style={styles.emptyText}>Try another browser, bot brand, or user-agent substring.</Text></View>}
            </View>
-           <View style={[sharedStyles.card, styles.card]}>
+           <View style={styles.card}>
              <View style={styles.cardHeader}><View><Text selectable style={styles.kicker}>CUSTOM PROFILE</Text><Text selectable style={sharedStyles.sectionTitle}>{editingAgentId ? "Edit custom user-agent" : "Add a user-agent"}</Text></View><Ionicons color={colors.accent} name={editingAgentId ? "create-outline" : "add-circle-outline"} size={21} /></View>
              <TextInput accessibilityLabel="User-agent profile name" onChangeText={setName} placeholder="Profile name, e.g. Audit Bot" placeholderTextColor={colors.muted} style={sharedStyles.input} value={name} />
              <TextInput accessibilityLabel="User-agent string" autoCapitalize="none" onChangeText={setValue} placeholder="Mozilla/5.0 ..." placeholderTextColor={colors.muted} style={sharedStyles.input} value={value} />
@@ -234,25 +234,25 @@ const styles = StyleSheet.create({
   backButton: { alignItems: "center", flexDirection: "row", gap: 3, minHeight: 39 },
   backText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   routeLabel: { color: colors.muted, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.1 },
-  agentCount: { alignItems: "center", backgroundColor: colors.darkAccent, borderColor: colors.borderBright, borderRadius: 6, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 33, paddingHorizontal: 10 },
+  agentCount: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 33, paddingHorizontal: 4 },
   agentCountValue: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 16 },
   agentCountLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
-  card: { gap: 13, padding: 14 },
+  card: { borderTopColor: colors.border, borderTopWidth: 1, gap: 13, paddingVertical: 14 },
   cardHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.2 },
   searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 8, minHeight: 40, paddingHorizontal: 9 },
   searchInput: { color: colors.text, flex: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, minWidth: 0 },
   categoryScroll: { flexGrow: 0 },
   categoryRow: { gap: 7 },
-  categoryChip: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.border, borderRadius: 6, borderWidth: 1, flexDirection: "row", gap: 5, minHeight: 32, paddingHorizontal: 9 },
+  categoryChip: { alignItems: "center", flexDirection: "row", gap: 5, minHeight: 32, paddingHorizontal: 6 },
   categoryChipText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   resultRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   resultText: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 10 },
   clearButton: { minHeight: 32, justifyContent: "center", paddingHorizontal: 4 },
   clearText: { color: colors.accentSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
-  agentList: { gap: 9 },
-  agentCard: { backgroundColor: colors.input, borderColor: colors.border, borderRadius: 5, borderWidth: 1, gap: 10, padding: 10 },
-  agentRowSelected: { backgroundColor: colors.darkAccent, borderColor: colors.accentSecondary },
+  agentList: { gap: 0 },
+  agentCard: { borderBottomColor: colors.border, borderBottomWidth: 1, gap: 10, paddingVertical: 10 },
+  agentRowSelected: { borderBottomColor: colors.accentSecondary },
   settingCopy: { flex: 1, minWidth: 0 },
   agentTop: { alignItems: "flex-start", flexDirection: "row", gap: 9 },
   agentNameRow: { alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 7 },
@@ -261,36 +261,36 @@ const styles = StyleSheet.create({
   agentSource: { color: colors.muted, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 8, letterSpacing: 0.5 },
   activeMark: { alignItems: "center", flexDirection: "row", gap: 4, paddingTop: 2 },
   activeText: { color: colors.success, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 8 },
-  uaPreview: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 4, borderWidth: 1, gap: 8, padding: 9 },
-  copyButton: { alignItems: "center", alignSelf: "flex-start", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, flexDirection: "row", gap: 5, minHeight: 30, paddingHorizontal: 8 },
+  uaPreview: { borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingVertical: 9 },
+  copyButton: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 5, minHeight: 30, paddingHorizontal: 4 },
   copyText: { color: colors.accentSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   agentActions: { alignItems: "center", flexDirection: "row", gap: 8 },
-  selectButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, flex: 1, flexDirection: "row", gap: 6, justifyContent: "center", minHeight: 37, paddingHorizontal: 9 },
-  selectButtonActive: { backgroundColor: `${colors.success}14`, borderColor: colors.success },
+  selectButton: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, justifyContent: "center", minHeight: 37, paddingHorizontal: 9 },
+  selectButtonActive: {},
   selectText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   selectTextActive: { color: colors.success },
-  iconAction: { alignItems: "center", borderColor: colors.border, borderRadius: 4, borderWidth: 1, height: 37, justifyContent: "center", width: 37 },
+  iconAction: { alignItems: "center", height: 37, justifyContent: "center", width: 37 },
   emptyAgents: { alignItems: "center", gap: 7, paddingVertical: 24 },
   emptyTitle: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
   editorActions: { flexDirection: "row", gap: 8 },
   editorPrimary: { flex: 1 },
-  cancelButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, justifyContent: "center", minHeight: 42, paddingHorizontal: 12 },
+  cancelButton: { alignItems: "center", justifyContent: "center", minHeight: 42, paddingHorizontal: 12 },
   description: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 18 },
   jsonInput: { minHeight: 88, paddingTop: 11, textAlignVertical: "top" },
   buttonRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  outlineButton: { alignItems: "center", borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, flexDirection: "row", gap: 6, minHeight: 38, paddingHorizontal: 9 },
+  outlineButton: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 38, paddingHorizontal: 6 },
   outlineText: { color: colors.accentSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
-  exportPreview: { backgroundColor: colors.input, borderColor: colors.border, borderRadius: 5, borderWidth: 1, gap: 7, padding: 9 },
+  exportPreview: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 7, paddingVertical: 9 },
   exportLabel: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 9, letterSpacing: 1 },
   exportText: { color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 10, lineHeight: 15 },
-  backupRow: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.border, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 8, minHeight: 49, paddingHorizontal: 9 },
+  backupRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 8, minHeight: 49, paddingHorizontal: 4 },
   backupLabel: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   backupMeta: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 10, marginTop: 3 },
   backupPath: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 9, marginTop: 3 },
-  restoreButton: { borderColor: colors.borderBright, borderRadius: 4, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 7 },
+  restoreButton: { paddingHorizontal: 4, paddingVertical: 7 },
   restoreText: { color: colors.accentSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
   deleteButton: { alignItems: "center", height: 33, justifyContent: "center", width: 30 },
   emptyText: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
-  errorBanner: { alignItems: "center", backgroundColor: "#351A2A", borderColor: colors.error, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 8, padding: 10 },
+  errorBanner: { alignItems: "center", flexDirection: "row", gap: 8, padding: 10 },
   errorText: { color: "#FDA4AF", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 17 },
 });

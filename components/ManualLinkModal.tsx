@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fileTypeOptions, sharedStyles } from "@/constants/theme";
+import { FlatOptionList } from "@/components/FlatOptionList";
 import type { FileType } from "@/store/types";
 
 interface ManualLinkModalProps {
@@ -57,7 +58,7 @@ export function ManualLinkModal({ visible, onClose, onSave }: ManualLinkModalPro
             <TextInput accessibilityLabel="Manual link URL" autoCapitalize="none" autoCorrect={false} onChangeText={(value) => { setUrl(value); setError(null); }} placeholder="https://your-site.com/file.pdf" placeholderTextColor={colors.muted} style={sharedStyles.input} value={url} />
             <TextInput accessibilityLabel="Manual link title or label" onChangeText={setTitle} placeholder="Title / label (optional)" placeholderTextColor={colors.muted} style={sharedStyles.input} value={title} />
             <Text selectable style={styles.fieldLabel}>FILE TYPE</Text>
-            <View style={styles.chips}>{[...fileTypeOptions, "Link" as const].map((option) => <Pressable accessibilityRole="radio" accessibilityState={{ selected: fileType === option }} key={option} onPress={() => setFileType(option)} style={[styles.typeChip, fileType === option && styles.typeChipSelected]}><Text selectable style={[styles.typeChipText, fileType === option && styles.typeChipTextSelected]}>{option}</Text></Pressable>)}</View>
+            <FlatOptionList options={[...fileTypeOptions, "Link"].map((option) => ({ value: option, label: option }))} selected={fileType} onSelect={(value) => setFileType(value as FileType)} />
             <View style={styles.row}><TextInput accessibilityLabel="HTTP status" keyboardType="number-pad" onChangeText={setStatusCode} placeholder="HTTP status" placeholderTextColor={colors.muted} style={[sharedStyles.input, styles.half]} value={statusCode} /><TextInput accessibilityLabel="File size in kilobytes" keyboardType="decimal-pad" onChangeText={setFileSize} placeholder="Size KB (optional)" placeholderTextColor={colors.muted} style={[sharedStyles.input, styles.half]} value={fileSize} /></View>
             <Text selectable style={styles.fieldLabel}>IMAGE METADATA (OPTIONAL)</Text>
             <View style={styles.row}><TextInput accessibilityLabel="Image width" keyboardType="number-pad" onChangeText={setWidth} placeholder="Width px" placeholderTextColor={colors.muted} style={[sharedStyles.input, styles.half]} value={width} /><TextInput accessibilityLabel="Image height" keyboardType="number-pad" onChangeText={setHeight} placeholder="Height px" placeholderTextColor={colors.muted} style={[sharedStyles.input, styles.half]} value={height} /></View>
@@ -73,18 +74,13 @@ export function ManualLinkModal({ visible, onClose, onSave }: ManualLinkModalPro
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   backdrop: { backgroundColor: "rgba(3, 10, 24, 0.78)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  sheet: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, maxHeight: "92%", padding: 17 },
+  sheet: { backgroundColor: colors.surface, maxHeight: "92%", padding: 17 },
   grabber: { alignSelf: "center", backgroundColor: colors.muted, borderRadius: 99, height: 4, marginBottom: 16, width: 37 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginBottom: 14 },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.1 },
   title: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 22, marginTop: 4 },
   form: { gap: 11, paddingBottom: 10 },
   fieldLabel: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  typeChip: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.border, borderRadius: 6, borderWidth: 1, minHeight: 33, paddingHorizontal: 9, justifyContent: "center" },
-  typeChipSelected: { backgroundColor: `${colors.accent}1A`, borderColor: colors.accent },
-  typeChipText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
-  typeChipTextSelected: { color: colors.accent },
   row: { flexDirection: "row", gap: 9 },
   half: { flex: 1, minWidth: 0 },
   error: { color: "#FDA4AF", fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 18 },

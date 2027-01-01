@@ -36,7 +36,7 @@ export function ConfirmModal({ visible, title, message, confirmLabel, onCancel, 
 const styles = StyleSheet.create({
   modalRoot: { flex: 1, alignItems: "center", justifyContent: "center", padding: 19 },
   backdrop: { backgroundColor: "rgba(3, 10, 24, 0.78)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  panel: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 6, borderWidth: 1, gap: 12, maxWidth: 440, padding: 19, width: "100%" },
+  panel: { backgroundColor: colors.surface, gap: 12, maxWidth: 440, padding: 19, width: "100%" },
   title: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 20 },
   message: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, lineHeight: 21 },
   actions: { flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 8 },
