@@ -39,11 +39,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     gap: 7,
     justifyContent: "center",
+    maxWidth: "100%",
     minHeight: 37,
     paddingHorizontal: 12,
   },
   compact: { minHeight: 33, paddingHorizontal: 10 },
   emoji: { fontSize: 15 },
-  label: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
+  label: { color: colors.textSecondary, flexShrink: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   compactLabel: { fontSize: 12 },
 });

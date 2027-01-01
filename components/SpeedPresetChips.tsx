@@ -1,4 +1,4 @@
-import { FlatOptionList } from "@/components/FlatOptionList";
+import { OptionChips } from "@/components/OptionChips";
 import { colors } from "@/constants/theme";
 import { useAppStore } from "@/store/useAppStore";
 import type { SpeedPreset } from "@/store/types";
@@ -12,5 +12,5 @@ const presets: { value: Exclude<SpeedPreset, "custom">; emoji: string; label: st
 export function SpeedPresetChips() {
   const speedPreset = useAppStore((state) => state.settings.speedPreset);
   const setSpeedPreset = useAppStore((state) => state.setSpeedPreset);
-  return <FlatOptionList color={colors.warning} onSelect={(value) => setSpeedPreset(value as Exclude<SpeedPreset, "custom">)} options={presets} selected={speedPreset} />;
+  return <OptionChips color={colors.warning} onSelect={(value) => setSpeedPreset(value as Exclude<SpeedPreset, "custom">)} options={presets} selected={speedPreset} />;
 }

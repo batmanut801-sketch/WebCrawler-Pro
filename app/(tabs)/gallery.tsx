@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
-import { FlatOptionList } from "@/components/FlatOptionList";
+import { OptionChips } from "@/components/OptionChips";
 import { DeveloperToolsModal } from "@/components/DeveloperToolsModal";
 import { ExcludeLinkModal } from "@/components/ExclusionsModal";
 import { LightboxModal } from "@/components/LightboxModal";
@@ -157,15 +157,15 @@ export default function GalleryScreen() {
   const ratioIcons: Record<string, ComponentProps<typeof Ionicons>["name"]> = { "Any Ratio": "apps", "1:1": "square", "16:9": "tv", "4:3": "tablet-landscape", "9:16": "phone-portrait", "21:9": "film" };
   const ratioFilters = [
     { value: "Any Ratio", label: "All" },
-    { value: "1:1", label: "1:1 Square" },
-    { value: "16:9", label: "16:9 Widescreen" },
-    { value: "4:3", label: "4:3 Standard" },
-    { value: "9:16", label: "9:16 Story" },
-    { value: "21:9", label: "21:9 Ultrawide" },
+    { value: "1:1", label: "1:1" },
+    { value: "16:9", label: "16:9" },
+    { value: "4:3", label: "4:3" },
+    { value: "9:16", label: "9:16" },
+    { value: "21:9", label: "21:9" },
   ];
   const ratioOptions = [
     ...ratioFilters.map((ratio) => ({ value: ratio.value, label: ratio.label, icon: ratioIcons[ratio.value] })),
-    { value: "Custom", label: settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom W:H", icon: "create" as const },
+    { value: "Custom", label: settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom", icon: "create" as const },
   ];
 
   return (
@@ -183,13 +183,13 @@ export default function GalleryScreen() {
           <View style={styles.filterSection}>
             <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search" size={18} /><TextInput accessibilityLabel="Search media assets" onChangeText={setSearch} placeholder="Search images" placeholderTextColor={colors.muted} style={styles.searchInput} value={search} />{search ? <Pressable accessibilityLabel="Clear search" accessibilityRole="button" onPress={() => setSearch("")} style={styles.clearSearch}><Ionicons color={colors.muted} name="close-circle" size={18} /></Pressable> : null}</View>
             <Text style={styles.filterLabel}>Aspect ratio</Text>
-            <FlatOptionList color={colors.violet} onSelect={chooseRatio} options={ratioOptions} selected={settings.imageRatioFilter} />
+            <OptionChips color={colors.violet} onSelect={chooseRatio} options={ratioOptions} selected={settings.imageRatioFilter} />
             <View style={styles.filterDivider} />
             <Text style={styles.filterLabel}>Size</Text>
-            <FlatOptionList color={colors.cyan} onSelect={setSizeFilter} options={sizeOptions.map((option) => ({ value: option, label: option }))} selected={sizeFilter} />
+            <OptionChips color={colors.cyan} onSelect={setSizeFilter} options={sizeOptions.map((option) => ({ value: option, label: option }))} selected={sizeFilter} />
             <View style={styles.filterDivider} />
             <Text style={styles.filterLabel}>Website</Text>
-            <FlatOptionList color={colors.accent} onSelect={setDomain} options={domains.map((item) => ({ value: item, label: item, icon: item === domainAll ? "globe" : "link" }))} selected={domain} />
+            <OptionChips color={colors.accent} onSelect={setDomain} options={domains.map((item) => ({ value: item, label: item, icon: item === domainAll ? "globe" : "link" }))} selected={domain} />
           </View>
           <View style={styles.resultHeader}>
             <Text style={sharedStyles.sectionTitle}>{filteredMedia.length} matching</Text>

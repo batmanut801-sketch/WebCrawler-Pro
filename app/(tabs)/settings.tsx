@@ -9,6 +9,7 @@ import { AdBlockerModal } from "@/components/AdBlockerModal";
 import { BookmarksModal } from "@/components/BookmarksModal";
 import { SpeedPresetChips } from "@/components/SpeedPresetChips";
 import { FlatOptionList } from "@/components/FlatOptionList";
+import { OptionChips } from "@/components/OptionChips";
 import { ClearanceCookiesModal } from "@/components/ClearanceCookiesModal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { DeepParserControl } from "@/components/DeepParserControl";
@@ -196,11 +197,11 @@ export default function SettingsScreen() {
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="speedometer" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Speed preset</Text><Text style={styles.settingDescription}>Parallel workers and delay in one tap.</Text></View></View>
               <SpeedPresetChips />
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="layers" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Concurrency</Text><Text style={styles.settingDescription}>Pages fetched in parallel (1-8).</Text></View><Text style={styles.valuePill}>{settings.concurrency}x</Text></View>
-              <FlatOptionList color={colors.warning} onSelect={(value) => setConcurrency(Number(value))} options={[1, 2, 3, 4, 5, 6, 7, 8].map((count) => ({ value: String(count), label: `${count}` }))} selected={String(settings.concurrency)} />
+              <OptionChips color={colors.warning} onSelect={(value) => setConcurrency(Number(value))} options={[1, 2, 3, 4, 5, 6, 7, 8].map((count) => ({ value: String(count), label: `${count}` }))} selected={String(settings.concurrency)} />
             </View>
             <View style={styles.block}>
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="timer" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Request delay</Text><Text style={styles.settingDescription}>Be gentle with the websites you visit.</Text></View><Text style={styles.valuePill}>{settings.requestDelayMs}ms</Text></View>
-              <FlatOptionList color={colors.warning} onSelect={(value) => setRequestDelayMs(Number(value))} options={delays.map((delay) => ({ value: String(delay), label: `${delay}ms` }))} selected={String(settings.requestDelayMs)} />
+              <OptionChips color={colors.warning} onSelect={(value) => setRequestDelayMs(Number(value))} options={delays.map((delay) => ({ value: String(delay), label: `${delay}ms` }))} selected={String(settings.requestDelayMs)} />
             </View>
             <View style={styles.block}>
               <View style={styles.settingRow}><IconSquare color={colors.violet} icon="copy" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Crawl mode</Text></View></View>
