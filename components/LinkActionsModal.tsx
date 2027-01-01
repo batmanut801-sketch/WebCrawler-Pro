@@ -61,8 +61,8 @@ const styles = StyleSheet.create({
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.2 },
   url: { color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 13, lineHeight: 20 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  meta: { backgroundColor: colors.input, borderRadius: 7, color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, paddingHorizontal: 8, paddingVertical: 5 },
+  meta: { backgroundColor: colors.input, borderRadius: 4, color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, paddingHorizontal: 8, paddingVertical: 5 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  action: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 12, borderWidth: 1, gap: 7, justifyContent: "center", minHeight: 80, minWidth: 100, padding: 10 },
+  action: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 5, borderWidth: 1, gap: 7, justifyContent: "center", minHeight: 80, minWidth: 100, padding: 10 },
   actionLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, textAlign: "center" },
 });

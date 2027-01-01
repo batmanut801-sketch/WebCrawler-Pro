@@ -26,7 +26,7 @@ export function ToggleRow({ icon, color, title, description, value, onChange }: 
 
 const styles = StyleSheet.create({
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 54 },
-  icon: { alignItems: "center", borderRadius: 12, height: 38, justifyContent: "center", width: 38 },
+  icon: { alignItems: "center", borderRadius: 5, height: 38, justifyContent: "center", width: 38 },
   copy: { flex: 1, gap: 2, minWidth: 0 },
   title: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
   description: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 16 },

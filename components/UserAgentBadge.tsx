@@ -24,7 +24,7 @@ export function UserAgentBadge({ category, compact = false }: { category: UserAg
 }
 
 const styles = StyleSheet.create({
-  badge: { alignItems: "center", borderRadius: 999, borderWidth: 1, flexDirection: "row", gap: 5, paddingHorizontal: 8, paddingVertical: 6 },
+  badge: { alignItems: "center", borderRadius: 6, borderWidth: 1, flexDirection: "row", gap: 5, paddingHorizontal: 8, paddingVertical: 6 },
   compact: { paddingHorizontal: 7, paddingVertical: 5 },
   label: { fontFamily: "JetBrainsMono_600SemiBold", fontSize: 9 },
   compactLabel: { fontSize: 8 },

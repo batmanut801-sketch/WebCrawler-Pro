@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.045)",
     borderColor: "rgba(255,255,255,0.08)",
-    borderRadius: 999,
+    borderRadius: 6,
     borderWidth: 1,
     flexDirection: "row",
     flexShrink: 0,

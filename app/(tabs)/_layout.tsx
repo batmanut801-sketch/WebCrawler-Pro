@@ -41,6 +41,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabIcon: { alignItems: "center", borderRadius: 14, height: 32, justifyContent: "center", width: 46 },
+  tabIcon: { alignItems: "center", borderRadius: 5, height: 32, justifyContent: "center", width: 46 },
   tabIconActive: { backgroundColor: `${colors.accent}24` },
 });

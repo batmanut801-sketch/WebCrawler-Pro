@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   noteBar: { alignItems: "center", backgroundColor: "#202124", flexDirection: "row", gap: 8, justifyContent: "space-between", paddingHorizontal: 10, paddingVertical: 4 },
   noteLink: { minHeight: 36, justifyContent: "center" },
   noteText: { color: "#C9D1D9", flex: 1, fontSize: 11 },
-  externalButton: { borderColor: "#58A6FF", borderRadius: 8, borderWidth: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 12 },
+  externalButton: { borderColor: "#58A6FF", borderRadius: 4, borderWidth: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 12 },
   externalText: { color: "#58A6FF", fontSize: 12, fontWeight: "700" },
 });

@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   titleBlock: { alignSelf: "stretch", flexShrink: 0, gap: 4, width: "100%" },
   eyebrow: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase" },
   badge: { flexShrink: 0 },
-  iconFrame: { alignItems: "center", borderRadius: 18, borderWidth: 1, flexShrink: 0, height: 50, justifyContent: "center", width: 50 },
+  iconFrame: { alignItems: "center", borderRadius: 6, borderWidth: 1, flexShrink: 0, height: 50, justifyContent: "center", width: 50 },
   title: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 30, letterSpacing: -0.8 },
   subtitle: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, lineHeight: 19 },
   actionRow: { alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", gap: 8, width: "100%" },

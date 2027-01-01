@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   form: { gap: 11, paddingBottom: 12 },
   fieldLabel: { color: colors.accentSecondary, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  typeChip: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.border, borderRadius: 999, borderWidth: 1, minHeight: 38, paddingHorizontal: 11, justifyContent: "center" },
+  typeChip: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.border, borderRadius: 6, borderWidth: 1, minHeight: 38, paddingHorizontal: 11, justifyContent: "center" },
   typeChipSelected: { backgroundColor: `${colors.accent}1A`, borderColor: colors.accent },
   typeChipText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   typeChipTextSelected: { color: colors.accent },

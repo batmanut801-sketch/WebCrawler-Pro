@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: "#102D35",
     borderColor: colors.success,
-    borderRadius: 12,
+    borderRadius: 5,
     borderWidth: 1,
     bottom: 18,
     flexDirection: "row",

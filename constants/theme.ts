@@ -41,8 +41,7 @@ export const sharedStyles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 22,
-    borderCurve: "continuous",
+    borderRadius: 6,
     ...(Platform.OS === "android" ? { elevation: 3 } : { boxShadow: "0 14px 34px rgba(0, 0, 0, 0.26)" }),
   },
   title: {
@@ -71,7 +70,7 @@ export const sharedStyles = StyleSheet.create({
     backgroundColor: colors.input,
     borderColor: colors.borderBright,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 5,
     paddingHorizontal: 14,
     color: colors.text,
     fontFamily: "JetBrainsMono_400Regular",
@@ -79,7 +78,7 @@ export const sharedStyles = StyleSheet.create({
   },
   primaryButton: {
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 5,
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
@@ -95,7 +94,7 @@ export const sharedStyles = StyleSheet.create({
   },
   ghostButton: {
     minHeight: 44,
-    borderRadius: 13,
+    borderRadius: 5,
     borderWidth: 1,
     borderColor: colors.borderBright,
     alignItems: "center",
