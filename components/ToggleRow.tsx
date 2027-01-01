@@ -14,7 +14,7 @@ interface ToggleRowProps {
 export function ToggleRow({ icon, color, title, description, value, onChange }: ToggleRowProps) {
   return (
     <View style={styles.row}>
-      <View style={[styles.icon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={18} /></View>
+      <View style={styles.icon}><Ionicons color={color} name={icon} size={19} /></View>
       <View style={styles.copy}>
         <Text style={styles.title}>{title}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
@@ -26,7 +26,7 @@ export function ToggleRow({ icon, color, title, description, value, onChange }: 
 
 const styles = StyleSheet.create({
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 48 },
-  icon: { alignItems: "center", borderRadius: 5, height: 33, justifyContent: "center", width: 33 },
+  icon: { alignItems: "center", height: 28, justifyContent: "center", width: 28 },
   copy: { flex: 1, gap: 2, minWidth: 0 },
   title: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
   description: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 16 },

@@ -131,11 +131,11 @@ export default function DownloadManagerScreen() {
           </Pressable>
           <AppHeader eyebrow="Storage / Saved Files" icon="cloud-download" subtitle="Files and websites saved on this device." tint={colors.cyan} title="Downloads" />
 
-          <View style={[sharedStyles.card, styles.storageCard]}>
+          <View style={styles.storageCard}>
             <View style={styles.storageRow}>
               <StorageStat color={colors.cyan} icon="document" label="Files" value={String(downloads.length)} />
-              <StorageStat color={colors.success} icon="cloud-done" label="Offline sites" value={String(offlineWebsites.length)} />
-              <StorageStat color={colors.violet} icon="server" label="Storage used" value={storageUsedKb > 0 ? formatBytes(storageUsedKb) : "0 KB"} />
+              <StorageStat color={colors.success} divider icon="cloud-done" label="Offline sites" value={String(offlineWebsites.length)} />
+              <StorageStat color={colors.violet} divider icon="server" label="Storage used" value={storageUsedKb > 0 ? formatBytes(storageUsedKb) : "0 KB"} />
             </View>
             <View style={styles.pathRow}>
               <Ionicons color={colors.accent} name="folder-open" size={18} />
@@ -148,11 +148,11 @@ export default function DownloadManagerScreen() {
             <TabButton active={tab === "offline"} badge={offlineWebsites.length} icon="cloud-done" label="Offline Websites" onPress={() => setTab("offline")} />
           </View>
 
-          {pendingLink ? <View style={[sharedStyles.card, styles.pendingCard]}><View style={styles.flex}><Text style={styles.fieldLabel}>Ready to download</Text><Text numberOfLines={2} style={styles.pendingUrl}>{pendingLink.url}</Text></View><Pressable accessibilityRole="button" onPress={() => void runDownload(pendingLink)} style={styles.pendingButton}><Ionicons color="#FFFFFF" name="download" size={16} /><Text style={styles.pendingButtonText}>Download</Text></Pressable></View> : null}
+          {pendingLink ? <View style={styles.pendingCard}><View style={styles.flex}><Text style={styles.fieldLabel}>Ready to download</Text><Text numberOfLines={2} style={styles.pendingUrl}>{pendingLink.url}</Text></View><Pressable accessibilityRole="button" onPress={() => void runDownload(pendingLink)} style={styles.pendingButton}><Ionicons color="#FFFFFF" name="download" size={16} /><Text style={styles.pendingButtonText}>Download</Text></Pressable></View> : null}
 
           {tab === "queue" ? (
             <>
-              <View style={[sharedStyles.card, styles.folderCard]}>
+              <View style={styles.folderCard}>
                 <Text style={styles.fieldLabel}>Save to folder</Text>
                 <View style={styles.folderRow}>
                   <TextInput accessibilityLabel="Output folder" autoCapitalize="none" onChangeText={setOutputFolder} placeholder="/Downloads/WebcrawlerPro/" placeholderTextColor={colors.muted} style={[sharedStyles.input, styles.flex]} value={outputFolder} />
@@ -184,12 +184,12 @@ export default function DownloadManagerScreen() {
   );
 }
 
-function StorageStat({ icon, label, value, color }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; value: string; color: string }) {
-  return <View style={[styles.storageStat, { backgroundColor: `${color}12`, borderColor: `${color}30` }]}><View style={[styles.storageIcon, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={16} /></View><Text numberOfLines={1} style={styles.storageValue}>{value}</Text><Text numberOfLines={1} style={styles.storageLabel}>{label}</Text></View>;
+function StorageStat({ icon, label, value, color, divider = false }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; value: string; color: string; divider?: boolean }) {
+  return <View style={[styles.storageStat, divider && styles.storageStatDivider]}><Ionicons color={color} name={icon} size={18} /><Text numberOfLines={1} style={styles.storageValue}>{value}</Text><Text numberOfLines={1} style={styles.storageLabel}>{label}</Text></View>;
 }
 
 function TabButton({ active, icon, label, badge, onPress }: { active: boolean; icon: ComponentProps<typeof Ionicons>["name"]; label: string; badge: number; onPress: () => void }) {
-  return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.tab, active && styles.tabActive]}><Ionicons color={active ? "#FFFFFF" : colors.muted} name={icon} size={16} /><Text numberOfLines={1} style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>{badge > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge}</Text></View> : null}</Pressable>;
+  return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.tab, active && styles.tabActive]}><Ionicons color={active ? colors.accent : colors.muted} name={icon} size={16} /><Text numberOfLines={1} style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>{badge > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{badge}</Text></View> : null}</Pressable>;
 }
 
 function EmptyState({ icon, title, text }: { icon: ComponentProps<typeof Ionicons>["name"]; title: string; text: string }) {
@@ -200,7 +200,7 @@ function OfflineSiteRow({ website, onBrowse, onDelete }: { website: OfflineWebsi
   const browse = useCallback(() => onBrowse(website), [onBrowse, website]);
   const deleteSite = useCallback(() => onDelete(website), [onDelete, website]);
   return (
-    <View style={[sharedStyles.card, styles.offlineSiteRow]}>
+    <View style={styles.offlineSiteRow}>
       <View style={styles.offlineTop}>
         <View style={styles.offlineSiteIcon}><Ionicons color={colors.success} name="globe" size={22} /></View>
         <View style={styles.flex}><Text numberOfLines={1} style={styles.offlineDomain}>{website.domain}</Text><Text numberOfLines={1} style={styles.offlineSiteTitle}>{website.siteTitle}</Text></View>
@@ -208,7 +208,7 @@ function OfflineSiteRow({ website, onBrowse, onDelete }: { website: OfflineWebsi
       <Text style={styles.meta}>{website.totalPages} page{website.totalPages === 1 ? "" : "s"} · {formatBytes(website.totalSizeBytes / 1024)} · {formatDate(website.savedAt)}</Text>
       <View style={styles.rowButtons}>
         <Pressable accessibilityRole="button" onPress={browse} style={[styles.pillButton, { backgroundColor: colors.success }]}><Ionicons color="#FFFFFF" name="book" size={16} /><Text style={styles.pillButtonText}>Read Offline</Text></Pressable>
-        <Pressable accessibilityLabel={`Delete offline ${website.domain}`} accessibilityRole="button" onPress={deleteSite} style={[styles.pillButton, { backgroundColor: `${colors.error}26` }]}><Ionicons color={colors.error} name="trash" size={16} /><Text style={[styles.pillButtonText, { color: colors.error }]}>Delete</Text></Pressable>
+        <Pressable accessibilityLabel={`Delete offline ${website.domain}`} accessibilityRole="button" onPress={deleteSite} style={styles.pillButton}><Ionicons color={colors.error} name="trash" size={16} /><Text style={[styles.pillButtonText, { color: colors.error }]}>Delete</Text></Pressable>
       </View>
     </View>
   );
@@ -220,14 +220,14 @@ function DownloadRow({ download, link, onOpen, onCopy, onDelete, onDownload, onS
   const statusColor = download.status === "Completed" ? colors.success : download.status === "Failed" ? colors.error : colors.warning;
   const canSaveOffline = download.fileType === "Code" || download.fileType === "Link";
   return (
-    <View style={[sharedStyles.card, styles.downloadRow]}>
+    <View style={styles.downloadRow}>
       <View style={styles.downloadTop}>
         {isImage && link ? <Image contentFit="cover" source={link.url} style={styles.thumbnail} /> : <View style={styles.fileIcon}><Ionicons color={colors.cyan} name="document" size={22} /></View>}
         <View style={styles.flex}>
           <Text numberOfLines={1} style={styles.fileName}>{download.fileName}</Text>
           <Text numberOfLines={1} style={styles.url}>{download.url}</Text>
           <View style={styles.metaRow}>
-            <View style={[styles.statusTag, { backgroundColor: `${statusColor}1F` }]}><Text style={[styles.status, { color: statusColor }]}>{download.status}</Text></View>
+            <Text style={[styles.status, { color: statusColor }]}>{download.status}</Text>
             <Text style={styles.meta}>{formatBytes(download.fileSizeKb)}</Text>
             <Text style={styles.meta}>{formatDate(download.downloadedAt)}</Text>
           </View>
@@ -246,7 +246,7 @@ function DownloadRow({ download, link, onOpen, onCopy, onDelete, onDownload, onS
 }
 
 function IconAction({ icon, label, color, onPress }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; color: string; onPress: () => void }) {
-  return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={[styles.iconButton, { backgroundColor: `${color}1F` }]}><Ionicons color={color} name={icon} size={18} /></Pressable>;
+  return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={styles.iconButton}><Ionicons color={color} name={icon} size={18} /></Pressable>;
 }
 
 const styles = StyleSheet.create({
@@ -254,59 +254,58 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   backButton: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 3, minHeight: 39 },
   backText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 15 },
-  storageCard: { gap: 12, padding: 12 },
-  storageRow: { flexDirection: "row", gap: 8 },
-  storageStat: { borderRadius: 6, borderWidth: 1, flex: 1, gap: 3, minWidth: 0, padding: 10 },
-  storageIcon: { alignItems: "center", borderRadius: 5, height: 28, justifyContent: "center", marginBottom: 4, width: 28 },
+  storageCard: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 10 },
+  storageRow: { flexDirection: "row" },
+  storageStat: { flex: 1, gap: 2, minWidth: 0, paddingHorizontal: 10 },
+  storageStatDivider: { borderLeftColor: colors.border, borderLeftWidth: 1 },
   storageValue: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18, fontVariant: ["tabular-nums"] },
   storageLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
-  pathRow: { alignItems: "center", backgroundColor: colors.input, borderRadius: 5, flexDirection: "row", gap: 10, padding: 10 },
+  pathRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingVertical: 8 },
   pathLabel: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   pathValue: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, marginTop: 2 },
-  tabs: { backgroundColor: colors.card, borderRadius: 6, flexDirection: "row", gap: 4, padding: 4 },
-  tab: { alignItems: "center", borderRadius: 5, flex: 1, flexDirection: "row", gap: 6, justifyContent: "center", minHeight: 39, paddingHorizontal: 7 },
-  tabActive: { backgroundColor: colors.accent },
+  tabs: { borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: "row" },
+  tab: { alignItems: "center", borderBottomColor: "transparent", borderBottomWidth: 2, flex: 1, flexDirection: "row", gap: 6, justifyContent: "center", minHeight: 39, paddingHorizontal: 6 },
+  tabActive: { borderBottomColor: colors.accent },
   tabText: { color: colors.muted, flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  tabTextActive: { color: "#FFFFFF" },
+  tabTextActive: { color: colors.accent },
   tabBadge: { alignItems: "center", backgroundColor: colors.error, borderRadius: 4, height: 18, justifyContent: "center", minWidth: 18, paddingHorizontal: 4 },
   tabBadgeText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 10 },
   fieldLabel: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
-  pendingCard: { alignItems: "center", flexDirection: "row", gap: 10, padding: 12 },
+  pendingCard: { alignItems: "center", borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingVertical: 10 },
   pendingUrl: { color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, lineHeight: 16, marginTop: 4 },
   pendingButton: { alignItems: "center", backgroundColor: colors.accent, borderRadius: 5, flexDirection: "row", gap: 5, minHeight: 39, paddingHorizontal: 10 },
   pendingButtonText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  folderCard: { gap: 10, padding: 12 },
+  folderCard: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 10 },
   folderRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   saveButton: { alignItems: "center", backgroundColor: colors.accent, borderRadius: 5, height: 42, justifyContent: "center", width: 42 },
   offlineSummary: { alignItems: "center", flexDirection: "row", gap: 5 },
   offlineSummaryText: { color: colors.success, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  offlineSiteRow: { gap: 10, padding: 12 },
-  offlineTop: { alignItems: "center", flexDirection: "row", gap: 12 },
-  offlineSiteIcon: { alignItems: "center", backgroundColor: `${colors.success}26`, borderRadius: 5, height: 39, justifyContent: "center", width: 39 },
+  offlineSiteRow: { borderTopColor: colors.border, borderTopWidth: 1, gap: 9, paddingVertical: 12 },
+  offlineTop: { alignItems: "center", flexDirection: "row", gap: 10 },
+  offlineSiteIcon: { alignItems: "center", height: 36, justifyContent: "center", width: 28 },
   offlineDomain: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 15 },
   offlineSiteTitle: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
   rowButtons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pillButton: { alignItems: "center", borderRadius: 5, flexDirection: "row", gap: 6, minHeight: 39, paddingHorizontal: 12 },
   pillButtonText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
   listHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  clearButton: { alignItems: "center", backgroundColor: `${colors.error}1F`, borderRadius: 5, flexDirection: "row", gap: 5, minHeight: 39, paddingHorizontal: 10 },
+  clearButton: { alignItems: "center", flexDirection: "row", gap: 5, minHeight: 36, paddingHorizontal: 4 },
   clearText: { color: colors.error, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   disabled: { opacity: 0.4 },
-  downloadRow: { gap: 10, padding: 10 },
-  downloadTop: { alignItems: "center", flexDirection: "row", gap: 12 },
-  thumbnail: { backgroundColor: colors.input, borderRadius: 5, height: 56, width: 56 },
-  fileIcon: { alignItems: "center", backgroundColor: `${colors.cyan}26`, borderRadius: 5, height: 56, justifyContent: "center", width: 56 },
+  downloadRow: { borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingVertical: 10 },
+  downloadTop: { alignItems: "center", flexDirection: "row", gap: 10 },
+  thumbnail: { backgroundColor: colors.input, borderRadius: 5, height: 52, width: 52 },
+  fileIcon: { alignItems: "center", height: 52, justifyContent: "center", width: 28 },
   fileName: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   url: { color: colors.muted, fontFamily: "JetBrainsMono_400Regular", fontSize: 10, marginTop: 2 },
   rowError: { color: "#FFB3C1", fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11, lineHeight: 15, marginTop: 6 },
   metaRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
-  statusTag: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
   status: { fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
   meta: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
   rowActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  iconButton: { alignItems: "center", borderRadius: 5, height: 39, justifyContent: "center", width: 39 },
+  iconButton: { alignItems: "center", height: 36, justifyContent: "center", width: 34 },
   empty: { alignItems: "center", gap: 9, paddingVertical: 41 },
-  emptyIcon: { alignItems: "center", backgroundColor: `${colors.cyan}26`, borderRadius: 8, height: 56, justifyContent: "center", width: 56 },
+  emptyIcon: { alignItems: "center", height: 50, justifyContent: "center", width: 50 },
   emptyTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 17 },
   emptyText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, lineHeight: 19, maxWidth: 320, textAlign: "center" },
 });

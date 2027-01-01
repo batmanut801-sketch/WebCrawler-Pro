@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { AppHeader } from "@/components/AppHeader";
-import { Chip } from "@/components/Chip";
+import { FlatOptionList } from "@/components/FlatOptionList";
 import { DeveloperToolsModal } from "@/components/DeveloperToolsModal";
 import { ExcludeLinkModal } from "@/components/ExclusionsModal";
 import { LightboxModal } from "@/components/LightboxModal";
@@ -163,38 +163,39 @@ export default function GalleryScreen() {
     { value: "9:16", label: "9:16 Story" },
     { value: "21:9", label: "21:9 Ultrawide" },
   ];
+  const ratioOptions = [
+    ...ratioFilters.map((ratio) => ({ value: ratio.value, label: ratio.label, icon: ratioIcons[ratio.value] })),
+    { value: "Custom", label: settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom W:H", icon: "create" as const },
+  ];
 
   return (
     <ScreenState>
       <View style={sharedStyles.screen}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
           <AppHeader
-            badge={<Pressable accessibilityLabel="Open downloads" accessibilityRole="button" onPress={() => router.push("/download-manager")} style={styles.downloadsButton}><Ionicons color="#FFFFFF" name="download" size={20} />{queuedCount > 0 ? <View style={styles.queueBadge}><Text style={styles.queueBadgeText}>{queuedCount}</Text></View> : null}</Pressable>}
+            badge={<Pressable accessibilityLabel="Open downloads" accessibilityRole="button" onPress={() => router.push("/download-manager")} style={styles.downloadsButton}><Ionicons color={colors.violet} name="download" size={21} />{queuedCount > 0 ? <View style={styles.queueBadge}><Text style={styles.queueBadgeText}>{queuedCount}</Text></View> : null}</Pressable>}
             icon="images"
             subtitle={`${media.length} image${media.length === 1 ? "" : "s"} collected from your crawls`}
             tint={colors.violet}
             eyebrow="Library"
             title="Media browser"
           />
-          <View style={[sharedStyles.card, styles.filterCard]}>
+          <View style={styles.filterSection}>
             <View style={styles.searchWrap}><Ionicons color={colors.muted} name="search" size={18} /><TextInput accessibilityLabel="Search media assets" onChangeText={setSearch} placeholder="Search images" placeholderTextColor={colors.muted} style={styles.searchInput} value={search} />{search ? <Pressable accessibilityLabel="Clear search" accessibilityRole="button" onPress={() => setSearch("")} style={styles.clearSearch}><Ionicons color={colors.muted} name="close-circle" size={18} /></Pressable> : null}</View>
             <Text style={styles.filterLabel}>Aspect ratio</Text>
-            <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-              {ratioFilters.map((ratio) => <Chip color={colors.violet} compact icon={ratioIcons[ratio.value]} key={ratio.value} label={ratio.label} onPress={() => chooseRatio(ratio.value)} selected={settings.imageRatioFilter === ratio.value} />)}
-              <Chip color={colors.pink} compact icon="create" label={settings.imageRatioFilter === "Custom" ? `Custom ${settings.customRatio.width}:${settings.customRatio.height}` : "Custom W:H"} onPress={() => chooseRatio("Custom")} selected={settings.imageRatioFilter === "Custom"} />
-            </ScrollView>
+            <FlatOptionList color={colors.violet} onSelect={chooseRatio} options={ratioOptions} selected={settings.imageRatioFilter} />
             <View style={styles.filterDivider} />
-            <Text style={styles.filterLabel}>Size and website</Text>
-            <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-              {sizeOptions.map((option) => <Chip color={colors.cyan} compact key={option} label={option} onPress={() => setSizeFilter(option)} selected={sizeFilter === option} />)}
-              {domains.map((item) => <Chip color={colors.accent} compact icon={item === domainAll ? "globe" : "link"} key={item} label={item} onPress={() => setDomain(item)} selected={domain === item} />)}
-            </ScrollView>
+            <Text style={styles.filterLabel}>Size</Text>
+            <FlatOptionList color={colors.cyan} onSelect={setSizeFilter} options={sizeOptions.map((option) => ({ value: option, label: option }))} selected={sizeFilter} />
+            <View style={styles.filterDivider} />
+            <Text style={styles.filterLabel}>Website</Text>
+            <FlatOptionList color={colors.accent} onSelect={setDomain} options={domains.map((item) => ({ value: item, label: item, icon: item === domainAll ? "globe" : "link" }))} selected={domain} />
           </View>
           <View style={styles.resultHeader}>
             <Text style={sharedStyles.sectionTitle}>{filteredMedia.length} matching</Text>
             <View style={styles.resultActions}>
               <Pressable accessibilityRole="button" onPress={() => setManualLinkVisible(true)} style={styles.selectButton}><Ionicons color={colors.accent} name="add" size={16} /><Text style={styles.selectButtonText}>Add Link</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { setSelectMode((value) => !value); setSelectedIds([]); }} style={[styles.selectButton, selectMode && styles.selectButtonActive]}><Ionicons color={colors.violet} name={selectMode ? "close" : "checkmark-circle"} size={16} /><Text style={[styles.selectButtonText, { color: colors.violet }]}>{selectMode ? "Done" : "Select"}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setSelectMode((value) => !value); setSelectedIds([]); }} style={styles.selectButton}><Ionicons color={colors.violet} name={selectMode ? "close" : "checkmark-circle"} size={16} /><Text style={[styles.selectButtonText, { color: colors.violet }]}>{selectMode ? "Done" : "Select"}</Text></Pressable>
             </View>
           </View>
           {selectMode ? <View style={styles.selectionBar}><Pressable accessibilityRole="button" onPress={selectAll} style={styles.selectionLink}><Text style={styles.selectionLinkText}>{selectedIds.length === filteredMedia.length && filteredMedia.length > 0 ? "Clear All" : "Select All"}</Text></Pressable><Pressable accessibilityRole="button" disabled={selectedIds.length === 0} onPress={() => void handleDownload(filteredMedia.filter((link) => selectedIds.includes(link.id)))} style={[sharedStyles.primaryButton, selectedIds.length === 0 && styles.disabled]}><Ionicons color="#FFFFFF" name="download" size={16} /><Text style={sharedStyles.primaryButtonText}>Download ({selectedIds.length})</Text></Pressable></View> : null}
@@ -218,7 +219,7 @@ function ImageTile({ link, width, onPress, onInspect, onExclude, selected, selec
   const inspect = useCallback(() => onInspect(link), [link, onInspect]);
   const exclude = useCallback(() => onExclude(link), [link, onExclude]);
   return (
-    <View style={[styles.tile, { width }, selected && styles.tileSelected]}>
+    <View style={[styles.tile, { width }]}>
       <Pressable accessibilityLabel="Preview image" accessibilityRole="button" accessibilityState={{ selected }} onPress={handlePress}>
         <View style={[styles.imageWrap, { height }]}>
           <Image contentFit="cover" source={link.url} style={styles.image} transition={200} />
@@ -239,43 +240,39 @@ function ImageTile({ link, width, onPress, onInspect, onExclude, selected, selec
 
 const styles = StyleSheet.create({
   content: { ...sharedStyles.content, gap: 14, paddingBottom: 42 },
-  downloadsButton: { alignItems: "center", backgroundColor: colors.violet, borderRadius: 6, height: 39, justifyContent: "center", width: 39 },
+  downloadsButton: { alignItems: "center", height: 39, justifyContent: "center", width: 39 },
   queueBadge: { alignItems: "center", backgroundColor: colors.error, borderRadius: 5, height: 20, justifyContent: "center", minWidth: 20, paddingHorizontal: 4, position: "absolute", right: -4, top: -4 },
   queueBadgeText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
-  filterCard: { gap: 10, padding: 12 },
+  filterSection: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 12 },
   filterLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, letterSpacing: 0.9, textTransform: "uppercase" },
   filterDivider: { backgroundColor: colors.border, height: 1 },
-  horizontalScroll: { flexGrow: 0 },
-  chipRow: { gap: 8 },
   searchWrap: { alignItems: "center", backgroundColor: colors.input, borderColor: colors.borderBright, borderRadius: 6, borderWidth: 1, flexDirection: "row", gap: 8, paddingHorizontal: 10 },
   searchInput: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_400Regular", fontSize: 14, minHeight: 42 },
   clearSearch: { alignItems: "center", height: 39, justifyContent: "center", width: 32 },
   resultHeader: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "space-between" },
   resultActions: { alignItems: "center", flexDirection: "row", gap: 8 },
-  selectButton: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.borderBright, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 5, minHeight: 39, paddingHorizontal: 10 },
-  selectButtonActive: { backgroundColor: `${colors.violet}26`, borderColor: `${colors.violet}80` },
+  selectButton: { alignItems: "center", flexDirection: "row", gap: 5, minHeight: 36, paddingHorizontal: 4 },
   selectButtonText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
-  selectionBar: { alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 6, borderWidth: 1, flexDirection: "row", gap: 8, justifyContent: "space-between", padding: 8 },
+  selectionBar: { alignItems: "center", borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 8, justifyContent: "space-between", paddingVertical: 6 },
   selectionLink: { justifyContent: "center", minHeight: 39, paddingHorizontal: 7 },
   selectionLinkText: { color: colors.accent, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   disabled: { opacity: 0.45 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  tile: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 6, borderWidth: 1, overflow: "hidden" },
-  tileSelected: { borderColor: colors.violet, borderWidth: 2 },
-  imageWrap: { backgroundColor: colors.input, overflow: "hidden", position: "relative" },
+  tile: { overflow: "hidden" },
+  imageWrap: { backgroundColor: colors.input, borderRadius: 6, overflow: "hidden", position: "relative" },
   image: { height: "100%", width: "100%" },
   ratioBadge: { backgroundColor: "rgba(11, 15, 25, 0.82)", borderRadius: 4, bottom: 8, left: 8, maxWidth: "88%", paddingHorizontal: 6, paddingVertical: 3, position: "absolute" },
   ratioBadgeText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 10 },
   checkBadge: { alignItems: "center", backgroundColor: colors.violet, borderRadius: 8, height: 28, justifyContent: "center", position: "absolute", right: 8, top: 8, width: 28 },
   checkBadgeOff: { backgroundColor: "rgba(11,15,25,0.6)" },
-  tileMeta: { padding: 9 },
+  tileMeta: { paddingVertical: 8 },
   tileTitleRow: { alignItems: "center", flexDirection: "row", gap: 2 },
   tileInfo: { flex: 1, gap: 2, minWidth: 0 },
   tileDomain: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
   fileSize: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
   inspectButton: { alignItems: "center", height: 32, justifyContent: "center", width: 28 },
   empty: { alignItems: "center", gap: 9, paddingVertical: 48 },
-  emptyIcon: { alignItems: "center", backgroundColor: `${colors.violet}26`, borderRadius: 8, height: 56, justifyContent: "center", width: 56 },
+  emptyIcon: { alignItems: "center", height: 50, justifyContent: "center", width: 50 },
   emptyActions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 5 },
   emptyTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18, textAlign: "center" },
   emptyText: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, lineHeight: 19, maxWidth: 340, textAlign: "center" },

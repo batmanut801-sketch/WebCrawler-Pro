@@ -94,14 +94,11 @@ export const sharedStyles = StyleSheet.create({
   },
   ghostButton: {
     minHeight: 39,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: colors.borderBright,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
     flexDirection: "row",
-    gap: 7,
+    gap: 6,
   },
   ghostButtonText: {
     color: colors.accentSecondary,

@@ -8,7 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AdBlockerModal } from "@/components/AdBlockerModal";
 import { BookmarksModal } from "@/components/BookmarksModal";
 import { SpeedPresetChips } from "@/components/SpeedPresetChips";
-import { Chip } from "@/components/Chip";
+import { FlatOptionList } from "@/components/FlatOptionList";
 import { ClearanceCookiesModal } from "@/components/ClearanceCookiesModal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { DeepParserControl } from "@/components/DeepParserControl";
@@ -196,15 +196,15 @@ export default function SettingsScreen() {
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="speedometer" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Speed preset</Text><Text style={styles.settingDescription}>Parallel workers and delay in one tap.</Text></View></View>
               <SpeedPresetChips />
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="layers" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Concurrency</Text><Text style={styles.settingDescription}>Pages fetched in parallel (1-8).</Text></View><Text style={styles.valuePill}>{settings.concurrency}x</Text></View>
-              <View style={styles.delayRow}>{[1, 2, 3, 4, 5, 6, 7, 8].map((count) => <Chip color={colors.warning} compact key={count} label={`${count}`} onPress={() => setConcurrency(count)} selected={settings.concurrency === count} />)}</View>
+              <FlatOptionList color={colors.warning} onSelect={(value) => setConcurrency(Number(value))} options={[1, 2, 3, 4, 5, 6, 7, 8].map((count) => ({ value: String(count), label: `${count}` }))} selected={String(settings.concurrency)} />
             </View>
             <View style={styles.block}>
               <View style={styles.settingRow}><IconSquare color={colors.warning} icon="timer" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Request delay</Text><Text style={styles.settingDescription}>Be gentle with the websites you visit.</Text></View><Text style={styles.valuePill}>{settings.requestDelayMs}ms</Text></View>
-              <View style={styles.delayRow}>{delays.map((delay) => <Chip color={colors.warning} compact key={delay} label={`${delay}ms`} onPress={() => setRequestDelayMs(delay)} selected={settings.requestDelayMs === delay} />)}</View>
+              <FlatOptionList color={colors.warning} onSelect={(value) => setRequestDelayMs(Number(value))} options={delays.map((delay) => ({ value: String(delay), label: `${delay}ms` }))} selected={String(settings.requestDelayMs)} />
             </View>
             <View style={styles.block}>
               <View style={styles.settingRow}><IconSquare color={colors.violet} icon="copy" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Crawl mode</Text></View></View>
-              <View style={styles.delayRow}><Chip compact icon="scan-outline" label="File Extractor" onPress={() => updateSettings({ crawlMode: "extractor" })} selected={settings.crawlMode === "extractor"} /><Chip compact icon="copy-outline" label="Website Mirror" onPress={() => updateSettings({ crawlMode: "mirror" })} selected={settings.crawlMode === "mirror"} /></View>
+              <FlatOptionList color={colors.violet} onSelect={(value) => updateSettings({ crawlMode: value as "extractor" | "mirror" })} options={[{ value: "extractor", label: "File Extractor", icon: "scan-outline" as const }, { value: "mirror", label: "Website Mirror", icon: "copy-outline" as const }]} selected={settings.crawlMode} />
             </View>
             <View style={styles.block}><DeepParserControl enabled={settings.deepFileParserEnabled} onToggle={toggleDeepFileParser} /></View>
             <View style={styles.block}><ToggleRow color={colors.accent} description="Only index the website you entered" icon="lock-closed" onChange={(value) => updateSettings({ stayOnSeedDomain: value })} title="Seed Domain Only" value={settings.stayOnSeedDomain} /></View>
@@ -219,10 +219,7 @@ export default function SettingsScreen() {
             <NavRow color={colors.error} icon="shield" onPress={() => setExclusionsVisible(true)} subtitle="URLs, domains and wildcard paths" title={`Exclusions (${exclusions.length})`} />
             <View style={styles.block}>
               <View style={styles.settingRow}><IconSquare color={colors.violet} icon="crop" /><View style={styles.settingCopy}><Text style={styles.settingTitle}>Default shape</Text><Text style={styles.settingDescription}>Which image proportions to keep.</Text></View></View>
-              <ScrollView horizontal contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-                {ratioPresets.map((ratio) => <Chip color={colors.violet} compact key={ratio.value} label={ratio.shortLabel} onPress={() => chooseRatio(ratio.value)} selected={settings.imageRatioFilter === ratio.value} />)}
-                <Chip color={colors.pink} compact icon="create-outline" label="Custom" onPress={() => setBuilderVisible(true)} selected={settings.imageRatioFilter === "Custom"} />
-              </ScrollView>
+              <FlatOptionList color={colors.violet} onSelect={(value) => { if (value === "Custom") setBuilderVisible(true); else chooseRatio(value); }} options={[...ratioPresets.map((ratio) => ({ value: ratio.value, label: ratio.shortLabel })), { value: "Custom", label: "Custom", icon: "create-outline" as const }]} selected={settings.imageRatioFilter} />
               <View style={styles.customRatioCard}>
                 <View style={styles.settingCopy}><Text style={styles.settingDescription}>Custom ratio</Text><Text style={styles.customRatioTitle}>{settings.customRatio.width}:{settings.customRatio.height} <Text style={styles.customRatioSub}>({formatRatio(settings.customRatio.width, settings.customRatio.height)}, ±{settings.customRatio.tolerancePct}%)</Text></Text></View>
                 <Pressable accessibilityRole="button" onPress={() => setBuilderVisible(true)} style={styles.editButton}><Ionicons color={colors.accent} name="create" size={16} /><Text style={styles.editButtonText}>Edit</Text></Pressable>
@@ -318,9 +315,9 @@ function UserAgentPickerModal({ agents, activeAgentId, onClose, onOpenManager, o
 
 function Accordion({ title, summary, icon, color, expanded, onToggle, children }: { title: string; summary: string; icon: ComponentProps<typeof Ionicons>["name"]; color: string; expanded: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <View style={[sharedStyles.card, styles.groupCard]}>
+    <View style={styles.groupCard}>
       <Pressable accessibilityLabel={`${title}, ${expanded ? "expanded" : "collapsed"}`} accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle} style={styles.accordionHeader}>
-        <View style={[styles.accordionBadge, { backgroundColor: `${color}26` }]}><Ionicons color={color} name={icon} size={20} /></View>
+        <View style={styles.accordionBadge}><Ionicons color={color} name={icon} size={20} /></View>
         <View style={styles.settingCopy}><Text numberOfLines={1} style={styles.settingTitle}>{title}</Text><Text numberOfLines={1} style={styles.settingDescription}>{summary}</Text></View>
         <Ionicons color={colors.muted} name={expanded ? "chevron-up" : "chevron-down"} size={20} />
       </Pressable>
@@ -330,7 +327,7 @@ function Accordion({ title, summary, icon, color, expanded, onToggle, children }
 }
 
 function IconSquare({ icon, color }: { icon: ComponentProps<typeof Ionicons>["name"]; color: string }) {
-  return <View style={[styles.iconSquare, { backgroundColor: color }]}><Ionicons color="#FFFFFF" name={icon} size={17} /></View>;
+  return <View style={styles.iconSquare}><Ionicons color={color} name={icon} size={18} /></View>;
 }
 
 function NavRow({ icon, color, title, subtitle, onPress, disabled = false, destructive = false }: { icon: ComponentProps<typeof Ionicons>["name"]; color: string; title: string; subtitle?: string; onPress: () => void; disabled?: boolean; destructive?: boolean }) {
@@ -344,7 +341,7 @@ function NavRow({ icon, color, title, subtitle, onPress, disabled = false, destr
 }
 
 function DepthScale({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  return <View style={styles.depthScale}>{Array.from({ length: 10 }, (_, index) => { const level = index + 1; return <Pressable accessibilityLabel={`Set max depth to ${level}`} accessibilityRole="button" key={level} onPress={() => onChange(level)} style={[styles.depthPoint, level <= value && styles.depthPointActive, level === value && styles.depthPointCurrent]}><Text style={[styles.depthPointLabel, level <= value && styles.depthPointLabelActive]}>{level}</Text></Pressable>; })}</View>;
+  return <View style={styles.depthScale}>{Array.from({ length: 10 }, (_, index) => { const level = index + 1; return <Pressable accessibilityLabel={`Set max depth to ${level}`} accessibilityRole="button" key={level} onPress={() => onChange(level)} style={[styles.depthPoint, index > 0 && styles.depthPointDivider, level === value && styles.depthPointCurrent]}><Text style={[styles.depthPointLabel, level <= value && styles.depthPointLabelActive]}>{level}</Text></Pressable>; })}</View>;
 }
 
 function SavedRatio({ ratio, active, onSelect, onRemove }: { ratio: CustomRatioProfile; active: boolean; onSelect: () => void; onRemove: () => void }) {
@@ -352,41 +349,38 @@ function SavedRatio({ ratio, active, onSelect, onRemove }: { ratio: CustomRatioP
 }
 
 const styles = StyleSheet.create({
-  clearanceCard: { backgroundColor: colors.surface, borderColor: `${colors.orange}55`, borderRadius: 6, borderWidth: 1, gap: 10, padding: 12 },
-  clearanceEntry: { alignItems: "center", backgroundColor: colors.darkAccent, borderRadius: 5, flexDirection: "row", gap: 8, minHeight: 39, paddingHorizontal: 10 },
+  clearanceCard: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingVertical: 12 },
+  clearanceEntry: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 8, minHeight: 39 },
   clearanceEntryText: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   clearanceButton: { alignItems: "center", backgroundColor: colors.orange, borderRadius: 5, flexDirection: "row", gap: 8, justifyContent: "center", minHeight: 42 },
   clearanceButtonText: { color: "#FFFFFF", fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   content: { ...sharedStyles.content, gap: 20, paddingBottom: 42 },
-  accordionHeader: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56, padding: 12 },
-  accordionBadge: { alignItems: "center", borderRadius: 5, height: 35, justifyContent: "center", width: 35 },
+  accordionHeader: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 50, paddingVertical: 10 },
+  accordionBadge: { alignItems: "center", height: 32, justifyContent: "center", width: 32 },
   accordionBody: { alignSelf: "stretch" },
-  expandAll: { alignItems: "center", backgroundColor: `${colors.accent}1A`, borderRadius: 6, flexDirection: "row", gap: 4, minHeight: 39, paddingHorizontal: 10 },
+  expandAll: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: 39, paddingHorizontal: 4 },
   expandAllText: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   groupSubTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
-  groupCard: { overflow: "hidden" },
+  groupCard: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, overflow: "hidden" },
   rowDivider: { backgroundColor: colors.border, height: 1, marginLeft: 0 },
-  block: { gap: 12, padding: 12 },
-  navRow: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 49, padding: 12 },
-  iconSquare: { alignItems: "center", borderRadius: 4, height: 28, justifyContent: "center", width: 28 },
+  block: { gap: 10, paddingVertical: 12 },
+  navRow: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 46, paddingVertical: 11 },
+  iconSquare: { alignItems: "center", height: 28, justifyContent: "center", width: 28 },
   settingRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   settingCopy: { flex: 1, minWidth: 0 },
   settingTitle: { color: colors.text, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 15 },
   settingDescription: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 17 },
-  valuePill: { backgroundColor: `${colors.accent}26`, borderRadius: 6, color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14, minWidth: 44, overflow: "hidden", paddingHorizontal: 9, paddingVertical: 5, textAlign: "center" },
-  depthScale: { flexDirection: "row", gap: 4 },
-  depthPoint: { alignItems: "center", backgroundColor: colors.input, borderRadius: 5, flex: 1, height: 39, justifyContent: "center" },
-  depthPointActive: { backgroundColor: `${colors.accent}40` },
-  depthPointCurrent: { backgroundColor: colors.accent },
+  valuePill: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14, textAlign: "right" },
+  depthScale: { borderBottomColor: colors.border, borderBottomWidth: 1, borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row" },
+  depthPoint: { alignItems: "center", flex: 1, height: 38, justifyContent: "center" },
+  depthPointDivider: { borderLeftColor: colors.border, borderLeftWidth: 1 },
+  depthPointCurrent: { borderBottomColor: colors.accent, borderBottomWidth: 2 },
   depthPointLabel: { color: colors.muted, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
-  depthPointLabelActive: { color: "#FFFFFF" },
-  delayRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  horizontalScroll: { flexGrow: 0 },
-  chipRow: { gap: 8 },
-  customRatioCard: { alignItems: "center", backgroundColor: colors.input, borderRadius: 5, flexDirection: "row", gap: 10, padding: 10 },
+  depthPointLabelActive: { color: colors.accent },
+  customRatioCard: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: 10, paddingTop: 10 },
   customRatioTitle: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 18, marginTop: 2 },
   customRatioSub: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12 },
-  editButton: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 5, flexDirection: "row", gap: 5, minHeight: 39, paddingHorizontal: 10 },
+  editButton: { alignItems: "center", flexDirection: "row", gap: 5, minHeight: 36, paddingHorizontal: 4 },
   editButtonText: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   dimensionRow: { alignItems: "flex-end", flexDirection: "row", gap: 10 },
   dimensionField: { flex: 1, gap: 6 },
@@ -394,13 +388,13 @@ const styles = StyleSheet.create({
   dimensionTimes: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 17, paddingBottom: 12 },
   helper: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 17 },
   sessionInput: { backgroundColor: colors.input, borderColor: colors.border, borderRadius: 5, borderWidth: 1, color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, lineHeight: 18, minHeight: 69, padding: 10 },
-  sessionMessage: { alignItems: "flex-start", backgroundColor: `${colors.warning}1A`, borderColor: `${colors.warning}55`, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 8, padding: 9 },
+  sessionMessage: { alignItems: "flex-start", flexDirection: "row", gap: 8, paddingVertical: 6 },
   sessionMessageText: { color: "#FCD98B", flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, lineHeight: 16 },
-  savedRatioRow: { alignItems: "center", backgroundColor: colors.input, borderRadius: 5, flexDirection: "row", minHeight: 42 },
-  savedRatioSelect: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minHeight: 40, minWidth: 0, paddingHorizontal: 9 },
+  savedRatioRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", minHeight: 42 },
+  savedRatioSelect: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minHeight: 40, minWidth: 0, paddingHorizontal: 4 },
   savedRatioLabel: { color: colors.text, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 13 },
   savedRatioTolerance: { color: colors.muted, fontFamily: "SpaceGrotesk_400Regular", fontSize: 11 },
-  removeRatio: { alignItems: "center", height: 40, justifyContent: "center", width: 39 },
+  removeRatio: { alignItems: "center", height: 39, justifyContent: "center", width: 34 },
   agentNameLine: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 7 },
   agentActiveName: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 13, flexShrink: 1 },
   outputRow: { alignItems: "center", flexDirection: "row", gap: 8 },
