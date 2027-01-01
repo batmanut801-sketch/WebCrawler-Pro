@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -220,16 +219,6 @@ export default function CrawlerScreen() {
       setError("The mirror download could not be started.");
     }
   }, [addDownload, settings.outputFolder, updateDownload]);
-
-  const handlePaste = useCallback(async () => {
-    try {
-      const value = await Clipboard.getStringAsync();
-      if (value.trim()) setTargetUrl(value.trim());
-      else setError("Clipboard does not contain a target URL.");
-    } catch {
-      setError("Clipboard access was unavailable.");
-    }
-  }, []);
 
   const handleStart = useCallback(async (requestedTargetUrl?: string, sessionOverride?: { sessionCookies?: string; customHeaders?: Record<string, string> }) => {
     setError(null);
@@ -475,7 +464,6 @@ export default function CrawlerScreen() {
               <View style={styles.globeGlow}><Ionicons color={colors.accent} name="globe" size={20} /></View>
               <TextInput accessibilityLabel="Target URL" autoCapitalize="none" autoCorrect={false} keyboardType="url" onChangeText={setTargetUrl} onSubmitEditing={() => void handleStart()} placeholder="Enter a website, e.g. https://example.com" placeholderTextColor={colors.muted} returnKeyType="go" style={styles.omniboxInput} value={targetUrl} />
               {targetUrl ? <Pressable accessibilityLabel="Clear target URL" accessibilityRole="button" onPress={() => setTargetUrl("")} style={styles.omniIcon}><Ionicons color={colors.muted} name="close-circle" size={20} /></Pressable> : null}
-              <Pressable accessibilityLabel="Paste target URL" accessibilityRole="button" onPress={handlePaste} style={styles.pasteButton}><Ionicons color={colors.accent} name="clipboard" size={15} /><Text style={styles.pasteText}>Paste</Text></Pressable>
               <Pressable accessibilityLabel={targetBookmarked ? "Edit bookmark" : "Bookmark target"} accessibilityRole="button" onPress={handleTargetBookmark} style={styles.omniIcon}><Ionicons color={targetBookmarked ? colors.warning : colors.muted} name={targetBookmarked ? "star" : "star-outline"} size={19} /></Pressable>
             </View>
 
@@ -486,9 +474,24 @@ export default function CrawlerScreen() {
             </Pressable>
 
             <Text style={styles.fieldLabel}>What should we find?</Text>
-            <View style={styles.wrapRow}>
-              {fileTypeOptions.map((fileType) => <Chip color={fileTypeMeta[fileType].color} emoji={fileTypeMeta[fileType].emoji} key={fileType} label={fileType} onPress={() => toggleFileType(fileType)} selected={selectedFileTypes.includes(fileType)} />)}
-              <Chip color={fileTypeMeta.All.color} emoji={fileTypeMeta.All.emoji} label="All" onPress={() => toggleFileType("All")} selected={allSelected} />
+            <View style={styles.optionList}>
+              {[...fileTypeOptions, "All"].map((fileType, index) => {
+                const meta = fileTypeMeta[fileType];
+                const selected = fileType === "All" ? allSelected : selectedFileTypes.includes(fileType);
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={fileType}
+                    onPress={() => toggleFileType(fileType)}
+                    style={({ pressed }) => [styles.optionRow, index > 0 && styles.optionRowDivider, pressed && styles.optionRowPressed]}
+                  >
+                    <Text style={styles.optionEmoji}>{meta.emoji}</Text>
+                    <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{fileType}</Text>
+                    {selected ? <Ionicons color={meta.color} name="checkmark" size={17} /> : null}
+                  </Pressable>
+                );
+              })}
             </View>
 
             <View style={styles.depthHeading}>
@@ -703,11 +706,16 @@ const styles = StyleSheet.create({
   globeGlow: { alignItems: "center", backgroundColor: `${colors.accent}24`, borderRadius: 6, boxShadow: "0 0 16px rgba(77, 155, 255, 0.55)", height: 38, justifyContent: "center", width: 38 },
   omniboxInput: { color: colors.text, flex: 1, fontFamily: "JetBrainsMono_400Regular", fontSize: 13, minHeight: 44, minWidth: 0 },
   omniIcon: { alignItems: "center", height: 40, justifyContent: "center", width: 34 },
-  pasteButton: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 6, flexDirection: "row", gap: 4, minHeight: 38, paddingHorizontal: 12 },
-  pasteText: { color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 12 },
   horizontalScroll: { flexGrow: 0 },
   fieldLabel: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  optionList: { gap: 0 },
+  optionRow: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
+  optionRowDivider: { borderTopColor: colors.border, borderTopWidth: 1 },
+  optionRowPressed: { opacity: 0.65 },
+  optionEmoji: { fontSize: 15 },
+  optionLabel: { color: colors.textSecondary, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
+  optionLabelSelected: { color: colors.text },
   chipRow: { gap: 8 },
   depthHeading: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   depthBadge: { backgroundColor: `${colors.accent}24`, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },

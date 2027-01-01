@@ -1,9 +1,9 @@
 import { Platform, StyleSheet } from "react-native";
 
 export const colors = {
-  background: "#070C18",
-  surface: "#101A2E",
-  card: "#17243C",
+  background: "#02040A",
+  surface: "#0A111F",
+  card: "#101A2C",
   border: "rgba(148,163,184,0.14)",
   borderBright: "rgba(148,163,184,0.28)",
   accent: "#4D9BFF",
@@ -19,8 +19,8 @@ export const colors = {
   text: "#F8FAFC",
   textSecondary: "#C6D3E8",
   muted: "#8A9BB8",
-  darkAccent: "#0B1324",
-  input: "#0A1222",
+  darkAccent: "#050A14",
+  input: "#060C17",
 } as const;
 
 export const sharedStyles = StyleSheet.create({
