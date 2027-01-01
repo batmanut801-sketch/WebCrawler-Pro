@@ -16,9 +16,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopWidth: 0,
-          height: 64 + insets.bottom,
+          height: 56 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 8),
-          paddingTop: 8,
+          paddingTop: 7,
           ...(Platform.OS === "android" ? { elevation: 12 } : { boxShadow: "0 -10px 28px rgba(0, 0, 0, 0.28)" }),
         },
         tabBarIcon: ({ color, focused, size }) => {
@@ -41,6 +41,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabIcon: { alignItems: "center", borderRadius: 5, height: 32, justifyContent: "center", width: 46 },
+  tabIcon: { alignItems: "center", borderRadius: 5, height: 28, justifyContent: "center", width: 40 },
   tabIconActive: { backgroundColor: `${colors.accent}24` },
 });

@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     justifyContent: "center",
     alignItems: "center",
-    padding: 32,
+    padding: 27,
     gap: 14,
   },
   stateText: {

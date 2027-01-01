@@ -56,13 +56,13 @@ export function LinkActionsModal({ link, onClose, onCopy, onOpen, onPreview }: L
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   backdrop: { backgroundColor: "rgba(3, 10, 24, 0.76)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  sheet: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, gap: 13, padding: 22 },
-  grabber: { alignSelf: "center", backgroundColor: colors.muted, borderRadius: 99, height: 4, width: 42 },
+  sheet: { backgroundColor: colors.surface, borderColor: colors.borderBright, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, gap: 13, padding: 19 },
+  grabber: { alignSelf: "center", backgroundColor: colors.muted, borderRadius: 99, height: 4, width: 37 },
   kicker: { color: colors.accent, fontFamily: "JetBrainsMono_600SemiBold", fontSize: 10, letterSpacing: 1.2 },
   url: { color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 13, lineHeight: 20 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  meta: { backgroundColor: colors.input, borderRadius: 4, color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, paddingHorizontal: 8, paddingVertical: 5 },
+  meta: { backgroundColor: colors.input, borderRadius: 4, color: colors.textSecondary, fontFamily: "JetBrainsMono_400Regular", fontSize: 11, paddingHorizontal: 7, paddingVertical: 4 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  action: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 5, borderWidth: 1, gap: 7, justifyContent: "center", minHeight: 80, minWidth: 100, padding: 10 },
+  action: { alignItems: "center", backgroundColor: colors.card, borderColor: colors.border, borderRadius: 5, borderWidth: 1, gap: 7, justifyContent: "center", minHeight: 70, minWidth: 100, padding: 9 },
   actionLabel: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12, textAlign: "center" },
 });

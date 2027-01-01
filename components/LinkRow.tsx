@@ -99,21 +99,21 @@ function ActionButton({ icon, label, color, onPress }: { icon: IconName; label: 
 }
 
 const styles = StyleSheet.create({
-  row: { borderTopColor: colors.border, borderTopWidth: 1, gap: 10, padding: 14 },
+  row: { borderTopColor: colors.border, borderTopWidth: 1, gap: 10, padding: 12 },
   top: { alignItems: "center", flexDirection: "row", gap: 8 },
-  typeBadge: { alignItems: "center", borderRadius: 4, flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
+  typeBadge: { alignItems: "center", borderRadius: 4, flexDirection: "row", gap: 4, paddingHorizontal: 7, paddingVertical: 3 },
   typeText: { fontFamily: "SpaceGrotesk_700Bold", fontSize: 11, letterSpacing: 0.3 },
-  statusPill: { alignItems: "center", borderRadius: 6, flexDirection: "row", flexShrink: 1, gap: 5, paddingHorizontal: 9, paddingVertical: 4 },
+  statusPill: { alignItems: "center", borderRadius: 6, flexDirection: "row", flexShrink: 1, gap: 5, paddingHorizontal: 8, paddingVertical: 3 },
   statusDot: { borderRadius: 99, height: 6, width: 6 },
   statusText: { flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 11 },
   depth: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11, marginLeft: "auto" },
   url: { color: colors.text, fontFamily: "JetBrainsMono_400Regular", fontSize: 12, lineHeight: 18 },
   metaRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 7 },
   meta: { color: colors.muted, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 11 },
-  keywordBadge: { backgroundColor: `${colors.accent}1F`, borderRadius: 4, color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 6, paddingVertical: 3 },
-  blockedBadge: { backgroundColor: `${colors.error}1F`, borderRadius: 4, color: colors.error, flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 6, paddingVertical: 3 },
-  nestedBadge: { backgroundColor: `${colors.orange}1F`, borderRadius: 4, color: colors.orange, flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 6, paddingVertical: 3 },
+  keywordBadge: { backgroundColor: `${colors.accent}1F`, borderRadius: 4, color: colors.accent, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 5, paddingVertical: 3 },
+  blockedBadge: { backgroundColor: `${colors.error}1F`, borderRadius: 4, color: colors.error, flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 5, paddingVertical: 3 },
+  nestedBadge: { backgroundColor: `${colors.orange}1F`, borderRadius: 4, color: colors.orange, flexShrink: 1, fontFamily: "SpaceGrotesk_700Bold", fontSize: 10, paddingHorizontal: 5, paddingVertical: 3 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  action: { alignItems: "center", borderRadius: 5, flexDirection: "row", gap: 5, minHeight: 40, paddingHorizontal: 12 },
+  action: { alignItems: "center", borderRadius: 5, flexDirection: "row", gap: 5, minHeight: 35, paddingHorizontal: 10 },
   actionText: { fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 12 },
 });

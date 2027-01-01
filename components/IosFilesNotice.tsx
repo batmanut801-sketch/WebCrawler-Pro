@@ -18,8 +18,8 @@ export function IosFilesNotice() {
 }
 
 const styles = StyleSheet.create({
-  notice: { alignItems: "center", backgroundColor: `${colors.accent}14`, borderColor: `${colors.accent}40`, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 10, padding: 12 },
-  icon: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 5, height: 36, justifyContent: "center", width: 36 },
+  notice: { alignItems: "center", backgroundColor: `${colors.accent}14`, borderColor: `${colors.accent}40`, borderRadius: 5, borderWidth: 1, flexDirection: "row", gap: 10, padding: 10 },
+  icon: { alignItems: "center", backgroundColor: `${colors.accent}26`, borderRadius: 5, height: 32, justifyContent: "center", width: 32 },
   copy: { flex: 1, minWidth: 0 },
   label: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 13 },
   message: { color: colors.textSecondary, fontFamily: "SpaceGrotesk_400Regular", fontSize: 12, lineHeight: 17, marginTop: 2 },
