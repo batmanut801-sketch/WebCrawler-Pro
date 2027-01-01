@@ -474,23 +474,11 @@ export default function CrawlerScreen() {
             </Pressable>
 
             <Text style={styles.fieldLabel}>What should we find?</Text>
-            <View style={styles.optionList}>
-              {[...fileTypeOptions, "All"].map((fileType, index) => {
+            <View style={styles.wrapRow}>
+              {[...fileTypeOptions, "All"].map((fileType) => {
                 const meta = fileTypeMeta[fileType];
                 const selected = fileType === "All" ? allSelected : selectedFileTypes.includes(fileType);
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={fileType}
-                    onPress={() => toggleFileType(fileType)}
-                    style={({ pressed }) => [styles.optionRow, index > 0 && styles.optionRowDivider, pressed && styles.optionRowPressed]}
-                  >
-                    <Text style={styles.optionEmoji}>{meta.emoji}</Text>
-                    <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{fileType}</Text>
-                    {selected ? <Ionicons color={meta.color} name="checkmark" size={17} /> : null}
-                  </Pressable>
-                );
+                return <Chip color={meta.color} compact emoji={meta.emoji} key={fileType} label={fileType} onPress={() => toggleFileType(fileType)} selected={selected} />;
               })}
             </View>
 
@@ -709,13 +697,6 @@ const styles = StyleSheet.create({
   horizontalScroll: { flexGrow: 0 },
   fieldLabel: { color: colors.text, fontFamily: "SpaceGrotesk_700Bold", fontSize: 14 },
   wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  optionList: { gap: 0 },
-  optionRow: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 39 },
-  optionRowDivider: { borderTopColor: colors.border, borderTopWidth: 1 },
-  optionRowPressed: { opacity: 0.65 },
-  optionEmoji: { fontSize: 15 },
-  optionLabel: { color: colors.textSecondary, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
-  optionLabelSelected: { color: colors.text },
   chipRow: { gap: 8 },
   depthHeading: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   depthBadge: { backgroundColor: `${colors.accent}24`, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5 },
