@@ -1,0 +1,78 @@
+name: Apply file type chips
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Apply file type chips
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+
+          path = Path("app/(tabs)/index.tsx")
+          text = path.read_text()
+
+          old_jsx = """            <Text style={styles.fieldLabel}>What should we find?</Text>
+                      <View style={styles.optionList}>
+                        {[...fileTypeOptions, "All"].map((fileType, index) => {
+                          const meta = fileTypeMeta[fileType];
+                          const selected = fileType === "All" ? allSelected : selectedFileTypes.includes(fileType);
+                          return (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityState={{ selected }}
+                              key={fileType}
+                              onPress={() => toggleFileType(fileType)}
+                              style={({ pressed }) => [styles.optionRow, index > 0 && styles.optionRowDivider, pressed && styles.optionRowPressed]}
+                            >
+                              <Text style={styles.optionEmoji}>{meta.emoji}</Text>
+                              <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{fileType}</Text>
+                              {selected ? <Ionicons color={meta.color} name="checkmark" size={17} /> : null}
+                            </Pressable>
+                          );
+                        })}
+                      </View>"""
+
+          new_jsx = """            <Text style={styles.fieldLabel}>What should we find?</Text>
+                      <View style={styles.wrapRow}>
+                        {[...fileTypeOptions, "All"].map((fileType) => {
+                          const meta = fileTypeMeta[fileType];
+                          const selected = fileType === "All" ? allSelected : selectedFileTypes.includes(fileType);
+                          return <Chip color={meta.color} compact emoji={meta.emoji} key={fileType} label={fileType} onPress={() => toggleFileType(fileType)} selected={selected} />;
+                        })}
+                      </View>"""
+
+          old_styles = """  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+            optionList: { gap: 0 },
+            optionRow: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 39 },
+            optionRowDivider: { borderTopColor: colors.border, borderTopWidth: 1 },
+            optionRowPressed: { opacity: 0.65 },
+            optionEmoji: { fontSize: 15 },
+            optionLabel: { color: colors.textSecondary, flex: 1, fontFamily: "SpaceGrotesk_600SemiBold", fontSize: 14 },
+            optionLabelSelected: { color: colors.text },
+          """
+
+          new_styles = """  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+          """
+
+          assert old_jsx in text, "old jsx not found"
+          assert old_styles in text, "old styles not found"
+          text = text.replace(old_jsx, new_jsx, 1).replace(old_styles, new_styles, 1)
+          path.write_text(text)
+          print("File type chips applied")
+          PATCH
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Show file type picks as chips on the crawler screen"
+          git push origin HEAD:main
